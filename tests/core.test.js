@@ -9,12 +9,12 @@ const moduleA = bank.modules[0];
 const clone = value => structuredClone(value);
 const selectedAnswer = q => q.options.find(o => o.id === q.answer).label;
 
-test("el banco contiene A con sesenta ejercicios y B/C pendientes", () => {
+test("el banco conserva sesenta ejercicios en A y habilita B y C", () => {
   assert.equal(validateBank(bank), bank);
   assert.deepEqual(moduleA.slots.map(s => s.questions.length), [10, 10, 10, 10, 10, 10]);
   assert.equal(new Set(moduleA.slots.flatMap(s => s.questions.map(q => q.title))).size, 60);
-  assert.deepEqual(bank.modules.slice(1).map(m => m.status), ["pending", "pending"]);
-  assert.throws(() => createAttempt(bank.modules[1]), /disponible/);
+  assert.deepEqual(bank.modules.slice(1).map(m => m.status), ["ready", "ready"]);
+  assert.throws(() => createAttempt({ ...bank.modules[2], status: "pending" }), /disponible/);
 });
 
 test("los dieciocho ejercicios previos conservan sus identificadores y respuestas guardadas", () => {

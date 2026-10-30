@@ -1,4 +1,4 @@
-import { SLOT_TYPES, grade, questionsFor, learningCategory, reinforcementQuestion, isISODate } from "./core.js";
+import { SLOT_TYPES, slotTypes, grade, questionsFor, learningCategory, reinforcementQuestion, isISODate } from "./core.js";
 
 export const HISTORY_KEY = "matematica-historial-v1";
 export const LEARNING_LABELS = {
@@ -38,7 +38,7 @@ export function snapshotAttempt(bank, attempt, now = new Date().toISOString()) {
   if (attempt.phase !== "results") throw new Error("Solo se archivan bloques finalizados.");
   const module = bank.modules.find(m => m.id === attempt.moduleId);
   const entry = {
-    id: attempt.id, moduleId: module.id, moduleTitle: module.title,
+    id: attempt.id, moduleId: module.id, moduleTitle: module.title, slotTypes: slotTypes(module).slice(),
     startedAt: attempt.startedAt, completedAt: attempt.completedAt, updatedAt: now,
     activities: questionsFor(bank, attempt).map((q, index) => ({
       topicId: `${module.id}:${index + 1}`, topicTitle: module.slots[index].title,
@@ -144,15 +144,17 @@ export function validateHistory(value) {
   if (value?.version !== 1 || !Array.isArray(value.entries)) fail();
   const ids = new Set();
   for (const entry of value.entries) {
+    const types = entry?.slotTypes ?? SLOT_TYPES;
     if (!entry || !text(entry.id) || ids.has(entry.id) || !text(entry.moduleId) || !text(entry.moduleTitle) ||
         !isISODate(entry.updatedAt) || (entry.startedAt !== null && !isISODate(entry.startedAt)) ||
         (entry.completedAt !== null && !isISODate(entry.completedAt)) ||
-        !Array.isArray(entry.activities) || entry.activities.length !== 6) fail();
+        !Array.isArray(types) || !types.length || types.some(type => !["select", "choice", "numeric", "open"].includes(type)) ||
+        !Array.isArray(entry.activities) || entry.activities.length !== types.length) fail();
     ids.add(entry.id);
     entry.activities.forEach((activity, index) => {
-      const open = SLOT_TYPES[index] === "open";
+      const open = types[index] === "open";
       if (!activity || activity.topicId !== `${entry.moduleId}:${index + 1}` || !text(activity.topicTitle) ||
-          !text(activity.questionId) || !text(activity.title) || activity.type !== SLOT_TYPES[index] ||
+          !text(activity.questionId) || !text(activity.title) || activity.type !== types[index] ||
           !validResponse(activity, open)) fail();
       if (open ? !activity.rubric || !integer(activity.rubric.checked) || !integer(activity.rubric.total) ||
           activity.rubric.total === 0 || activity.rubric.checked > activity.rubric.total : activity.rubric !== null) fail();

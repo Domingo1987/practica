@@ -10,6 +10,7 @@ import {
   snapshotAttempt, upsertHistory, updateArchivedExtras
 } from "./history.js";
 import { progressHTML } from "./history-view.js";
+import { isAccessKeyword, readAccessSession, openAccessSession, closeAccessSession } from "./access.js";
 
 const root = document.querySelector("#app");
 const notice = document.querySelector("#notice");
@@ -20,6 +21,8 @@ let screen = "home";
 let archive = emptyHistory();
 let archiveError = "";
 let historyStatus = "";
+let accessGranted = false;
+let starting = false;
 
 function activityContext() {
   if (attempt.activeReinforcement) {
@@ -89,6 +92,7 @@ function loadArchive() {
 }
 
 function showScreen(next) {
+  if (!accessGranted || !bank) return;
   screen = next;
   globalThis.history.replaceState(null, "", next === "progress" ? "#progreso" : location.pathname + location.search);
   render(true);
@@ -102,7 +106,29 @@ function badge(status) {
   return `<span class="badge ${status}">${labels[status]}</span>`;
 }
 
+function updateAccessControls() {
+  document.querySelectorAll("[data-access-only]").forEach(element => {
+    element.hidden = !accessGranted || (element.id !== "logout" && !bank);
+  });
+}
+
 function render(focus = false) {
+  updateAccessControls();
+  if (!accessGranted) {
+    root.innerHTML = `<section class="access-card" aria-labelledby="access-title">
+      <p class="eyebrow">Matemática en práctica</p><h1 id="access-title">Tu espacio de práctica</h1>
+      <p>Ingresá tu palabra clave para acceder a los módulos y a tu progreso.</p>
+      <form id="access-form" novalidate>
+        <label class="answer-label" for="access-keyword">Palabra clave</label>
+        <input id="access-keyword" name="keyword" type="password" autocomplete="current-password" maxlength="100" aria-describedby="access-note access-error">
+        <p id="access-note" class="field-note">No se distingue entre mayúsculas y minúsculas. La sesión se conserva al recargar esta pestaña.</p>
+        <p id="access-error" class="error-inline" role="alert" hidden></p>
+        <button type="submit" class="primary">Ingresar</button>
+      </form>
+    </section>`;
+    if (focus) root.querySelector("#access-keyword").focus();
+    return;
+  }
   root.innerHTML = screen === "home" ? homeHTML() :
     screen === "progress" ? progressHTML(archive, { error: archiveError, status: historyStatus, hasAttempt: Boolean(attempt) }) :
     attempt.activeReinforcement || attempt.phase === "exercise" ? exerciseHTML() :
@@ -127,7 +153,7 @@ function homeHTML() {
     </div></div>
   </section>
   <aside class="progress-invite"><div><h2>Tu práctica deja un recorrido</h2><p>${archive ? `${archive.entries.length} bloques finalizados guardados en este navegador.` : "El historial necesita atención; tu intento actual sigue disponible."}</p></div>${button("progress", "Ver mi progreso →")}</aside>
-  <section aria-labelledby="modules-title"><div class="section-heading"><h2 id="modules-title">Elegí tu módulo de práctica</h2><span>6 actividades por intento · Nuevas combinaciones</span></div>
+  <section aria-labelledby="modules-title"><div class="section-heading"><h2 id="modules-title">Elegí tu módulo de práctica</h2><span>${bank.modules.filter(m => m.status === "ready").map(m => `${e(m.id)}: ${m.slots.length} actividades`).join(" · ")} · Nuevas combinaciones</span></div>
     <div class="modules">${bank.modules.map(module => {
       const ready = module.status === "ready";
       const count = module.slots.reduce((n, s) => n + s.questions.length, 0);
@@ -135,7 +161,7 @@ function homeHTML() {
       return `<article class="module-card ${ready ? "available" : ""}">
         <div class="module-top"><span class="module-letter">${e(module.id)}</span><span class="badge">${ready ? "Disponible" : "Próximamente"}</span></div>
         <h3>${e(module.title)}</h3><p>${e(module.description)}</p>
-        <div class="module-meta">${ready ? `${count} ejercicios en el banco · 6 por intento` : "Banco de actividades pendiente"}</div>
+        <div class="module-meta">${ready ? `${count} ejercicios en el banco · ${module.slots.length} por intento` : "Banco de actividades pendiente"}</div>
         ${ready ? button(resumable ? "resume" : "new", resumable ? (attempt.phase === "results" && !attempt.activeReinforcement ? "Ver mis resultados →" : "Continuar mi práctica →") : "Comenzar módulo " + e(module.id) + " →", "primary", `data-module="${e(module.id)}"`) : '<button type="button" disabled>Aún no disponible</button>'}
         ${resumable ? button("new", "Iniciar otro intento", "text-button", `data-module="${e(module.id)}"`) : ""}
       </article>`;
@@ -147,16 +173,21 @@ function homeHTML() {
 }
 
 function promptHTML(q) {
-  return q.prompt.map(p => `<p>${e(p)}</p>`).join("") + visualHTML(q.visual);
+  return q.prompt.map(p => `<p>${math(p)}</p>`).join("") + visualHTML(q.visual);
 }
 
 function answerHTML(q, state = attempt) {
   const value = state.answers[q.id];
   if (q.type === "select") {
-    return `<fieldset><legend>Completá los dos espacios</legend><div class="select-row">${q.fields.map(f => `<label>${e(f.label)}<select data-field="${e(f.id)}" aria-label="${e(f.label)}"><option value="">Elegí una opción</option>${f.options.map(o => `<option value="${e(o.id)}" ${value?.[f.id] === o.id ? "selected" : ""}>${e(o.label)}</option>`).join("")}</select></label>`).join("")}</div></fieldset>`;
+    return `<fieldset><legend>${e(q.answerInstruction ?? "Completá los dos espacios")}</legend><div class="${q.selectMode ? "select-stack" : "select-row"}">${q.fields.map(f => `<label><span>${math(f.label)}</span><select data-field="${e(f.id)}" aria-label="${e(f.label)}"><option value="">Elegí una opción</option>${f.options.map(o => `<option value="${e(o.id)}" ${value?.[f.id] === o.id ? "selected" : ""}>${e(o.label)}</option>`).join("")}</select></label>`).join("")}</div></fieldset>`;
   }
   if (q.type === "choice") {
-    return `<fieldset><legend>Seleccioná una sola opción</legend><div class="${q.options.some(o => o.faces) ? "illustrated-options" : ""}">${q.options.map((o, i) => `<label class="option"><input type="radio" name="answer" value="${e(o.id)}" ${value === o.id ? "checked" : ""}><span class="option-letter">${String.fromCharCode(65 + i)}</span>${o.faces ? boxSVG(o.faces) : ""}<span class="option-label">${e(o.label)}</span></label>`).join("")}</div></fieldset>`;
+    return `<fieldset><legend>Seleccioná una sola opción</legend><div class="${q.options.some(o => o.faces) ? "illustrated-options" : ""}">${q.options.map((o, i) => `<label class="option"><input type="radio" name="answer" value="${e(o.id)}" ${value === o.id ? "checked" : ""}><span class="option-letter">${String.fromCharCode(65 + i)}</span>${o.faces ? boxSVG(o.faces) : ""}<span class="option-label">${math(o.label)}</span></label>`).join("")}</div></fieldset>`;
+  }
+  if (q.type === "numeric") {
+    return `<label class="answer-label" for="numeric-answer">Respuesta en porcentaje</label>
+      <div class="numeric-answer"><input id="numeric-answer" type="text" inputmode="decimal" maxlength="40" autocomplete="off" value="${e(value ?? "")}" aria-describedby="numeric-note answer-error"><span aria-hidden="true">%</span></div>
+      <p id="numeric-note" class="field-note">Escribí un número entre 0 y 100, sin el símbolo %. Podés usar coma o punto decimal. Si es necesario, redondeá a dos decimales.</p>`;
   }
   return `<label class="answer-label" for="written-answer">Escribí tu respuesta y explicá cómo lo pensaste</label>
     <textarea id="written-answer" maxlength="6000" placeholder="Mi conclusión es… porque…" aria-describedby="written-note">${e(value ?? "")}</textarea>
@@ -172,7 +203,7 @@ function feedbackHTML(q, state = attempt, reinforcement = false) {
     content = `<p>${math(guidance.reason)}</p>
       ${guidance.calculation ? `<h4>Para revisar el cálculo</h4><p class="calculation">${math(guidance.calculation)}</p>` : ""}
       <h4>La pregunta para hacerte</h4><blockquote class="reflection-question">${math(guidance.question)}</blockquote>
-      <p class="field-note">La orientación parte de tu elección: no permite saber con certeza qué procedimiento hiciste. No mostramos la solución para que puedas revisar tu estrategia.</p>
+      <p class="field-note">La orientación parte de tu respuesta: no permite saber con certeza qué procedimiento hiciste. No mostramos la solución para que puedas revisar tu estrategia.</p>
       ${button("retry", "Volver a intentarlo", "", reinforcement ? "" : `data-index="${index}"`)}`;
   } else if (status === "manual") {
     content = `<p>Tu texto necesita una revisión personal: no podemos afirmar automáticamente si está bien o mal. Antes de mirar una solución, preguntate:</p>
@@ -181,7 +212,7 @@ function feedbackHTML(q, state = attempt, reinforcement = false) {
         <p>${math(q.explanation)}</p><h4>Una respuesta posible</h4><p>${math(q.modelAnswer)}</p>${rubricHTML(q)}
       </details>`;
   } else if (status === "correct") {
-    content = `<p>Respuesta verificada: <strong>${e(expectedAnswer(q))}</strong></p>
+    content = `${q.selectMode ? `<p>Respuestas verificadas:</p><ul class="verified-fields">${q.fields.map(f => `<li>${math(f.label)} <strong>${e(f.options.find(o => o.id === f.answer).label)}</strong></li>`).join("")}</ul>` : `<p>Respuesta verificada: <strong>${math(expectedAnswer(q))}</strong></p>`}
       <h4>Planteo y resolución completa</h4><p class="worked-solution">${math(q.explanation)}</p>
       ${reinforcement ? `<p class="transfer-note"><strong>${e(learningLabels[learningCategory(q, state)])} en este refuerzo.</strong> Este resultado describe una variante nueva, no demuestra por sí solo el dominio de todo el tema.</p>` : reinforcementOfferHTML(q)}`;
   } else {
@@ -220,14 +251,14 @@ function reinforcementOfferHTML(q) {
     status = practice.checked[variant.id] ? `Estado del refuerzo: ${grade(variant, practice.answers[variant.id]) === "correct" ? learningLabels[learningCategory(variant, practice)] : "para seguir practicando"}.` : "Tenés una variante de refuerzo en curso; podés retomarla sin perder tus respuestas.";
   }
   return `<aside class="reinforcement-offer"><h4>Ahora probá lo aprendido con otros datos</h4><p>${e(status)}</p>
-    <p class="field-note">Es opcional y no cambia el puntaje ni las respuestas del bloque de seis.</p>
+    <p class="field-note">Es opcional y no cambia el puntaje ni las respuestas del bloque principal.</p>
     ${button("reinforce", practice ? "Retomar mi refuerzo" : "Probar un ejercicio de refuerzo", "", `data-question="${e(q.id)}"`)}</aside>`;
 }
 
 function learningSummaryHTML(questions) {
   const counts = learningSummary(questions, attempt);
   return `<section class="learning-summary" aria-labelledby="learning-title"><h2 id="learning-title">Cómo llegaste a tus respuestas</h2>
-    <p>El puntaje muestra tus respuestas actuales. Este recorrido distingue cómo resolviste las cinco actividades cerradas, sin descontar puntos por pedir ayuda.</p>
+    <p>El puntaje muestra tus respuestas actuales. Este recorrido distingue cómo resolviste las ${questions.filter(q => q.type !== "open").length} actividades cerradas, sin descontar puntos por pedir ayuda.</p>
     <dl class="learning-grid">${Object.entries(counts).filter(([key, count]) => key !== "unknown" || count > 0).map(([key, count]) => `<div><dt>${e(learningLabels[key])}</dt><dd>${count}</dd></div>`).join("")}</dl>
     <p class="field-note">El primer intento es la primera respuesta completa que comprobaste o entregaste al finalizar. Las ediciones sin comprobar no cuentan. «Sin pistas» se refiere a las ayudas observables en esta app, no a ayuda externa.</p>
     ${!attempt.trackingFromStart ? '<p class="legacy-note">Conservamos tu progreso anterior, pero no inventamos su historia: el registro empezó después de que este intento ya existiera.</p>' : ""}
@@ -241,7 +272,7 @@ function exerciseHTML() {
   const index = reinforcement ? attempt.questionIds.indexOf(attempt.activeReinforcement) : attempt.index;
   const slot = bank.modules.find(m => m.id === attempt.moduleId).slots[index];
   return `<div class="exercise-top"><p class="eyebrow">Módulo ${e(attempt.moduleId)} · ${reinforcement ? "Refuerzo opcional" : "Tu práctica"}</p>${button(reinforcement ? "back-main" : "home", reinforcement ? "← Volver al bloque" : "← Módulos", "text-button")}
-    ${reinforcement ? '<p class="field-note">Otro problema, la misma estrategia. Este ejercicio no ocupa una de las seis posiciones ni suma al puntaje.</p>' : `<div class="progress-layout"><span class="progress-label">Actividad ${attempt.index + 1} de 6</span>
+    ${reinforcement ? '<p class="field-note">Otro problema, la misma estrategia. Este ejercicio es adicional al bloque principal y no suma al puntaje.</p>' : `<div class="progress-layout"><span class="progress-label">Actividad ${attempt.index + 1} de ${questions.length}</span>
     <ol class="steps" aria-label="Navegar por las actividades">${questions.map((item, i) => `<li>${button("goto", String(i + 1), isAnswered(item, attempt.answers[item.id]) ? "answered" : "", `data-index="${i}" aria-label="Actividad ${i + 1}${isAnswered(item, attempt.answers[item.id]) ? ", respondida" : ", sin responder"}" ${i === attempt.index ? 'aria-current="step"' : ""}`)}</li>`).join("")}</ol></div>
     `}
   </div>
@@ -255,7 +286,7 @@ function exerciseHTML() {
         ${learningRecordHTML(q, state)}
       </div>
     </article>
-    <nav class="actions" aria-label="Avanzar en la práctica">${reinforcement ? button("back-main", "Volver al bloque principal", "primary") : `${button("previous", "← Anterior", "", attempt.index === 0 ? "disabled" : "")}${button("next", attempt.index === 5 ? "Revisar mis respuestas →" : "Siguiente →", "primary")}`}</nav>
+    <nav class="actions" aria-label="Avanzar en la práctica">${reinforcement ? button("back-main", "Volver al bloque principal", "primary") : `${button("previous", "← Anterior", "", attempt.index === 0 ? "disabled" : "")}${button("next", attempt.index === questions.length - 1 ? "Revisar mis respuestas →" : "Siguiente →", "primary")}`}</nav>
   </div>
   <aside class="sidebar"><section class="side-card"><p class="eyebrow">Una ayuda, no la solución</p><h2>¿Necesitás una pista?</h2><p>Intentá resolverlo primero. Si te trabás, vamos paso a paso.</p>
     ${button("hint", count === q.hints.length ? "Ya viste todas las pistas" : `Ver pista ${count + 1} de ${q.hints.length}`, "", count === q.hints.length ? "disabled" : "")}
@@ -264,6 +295,9 @@ function exerciseHTML() {
 }
 
 function answerText(q, answer = attempt.answers[q.id]) {
+  if (q.type === "numeric" && typeof answer === "string" && answer.trim()) {
+    return isAnswered(q, answer) ? `${answer.trim()} ${q.unit}` : `Entrada inválida: ${answer.trim()}. Revisá el porcentaje; contará como sin responder si no lo corregís.`;
+  }
   if (!isAnswered(q, answer) && q.type !== "select") return "Sin responder";
   if (q.type === "select") return q.fields.map(f => `${f.label}: ${f.options.find(o => o.id === answer?.[f.id])?.label ?? "Sin responder"}`).join(" · ");
   if (q.type === "choice") return q.options.find(o => o.id === answer)?.label ?? "Sin responder";
@@ -272,6 +306,7 @@ function answerText(q, answer = attempt.answers[q.id]) {
 
 function expectedAnswer(q) {
   if (q.type === "select") return q.fields.map(f => `${f.label}: ${f.options.find(o => o.id === f.answer).label}`).join(" · ");
+  if (q.type === "numeric") return `${new Intl.NumberFormat("es-UY", { maximumFractionDigits: q.decimalPlaces }).format(q.answer)} ${q.unit}`;
   return q.options.find(o => o.id === q.answer).label;
 }
 
@@ -281,14 +316,14 @@ function reviewHTML() {
   return `<header class="review-header"><p class="eyebrow">Módulo ${e(attempt.moduleId)} · Antes de terminar</p><h1>Una última mirada.</h1><p>Todavía podés volver a una actividad y cambiar tu respuesta. Al finalizar verás el desarrollo de los aciertos y preguntas para seguir pensando los errores, sin revelar sus soluciones.</p></header>
     ${missing ? `<aside class="intro-note" role="status"><p><strong>${missing} ${missing === 1 ? "actividad sin completar" : "actividades sin completar"}.</strong> Podés volver a responder o finalizar igualmente; las respuestas vacías quedarán como «Sin responder».</p></aside>` : ""}
     <div class="review-list">${questions.map((q, i) => `<article class="review-item"><div><h3>${i + 1}. ${e(q.title)}</h3><p>${e(q.type === "open" && isAnswered(q, attempt.answers[q.id]) ? "Respuesta escrita guardada" : answerText(q))}</p></div>${button("goto", "Revisar", "", `data-index="${i}"`)}</article>`).join("")}</div>
-    <div class="actions">${button("goto", "← Volver a la práctica", "", 'data-index="5"')}${button("finalize", "Finalizar y ver resultados →", "primary")}</div>`;
+    <div class="actions">${button("goto", "← Volver a la práctica", "", `data-index="${questions.length - 1}"`)}${button("finalize", "Finalizar y ver resultados →", "primary")}</div>`;
 }
 
 function resultsHTML() {
   const questions = questionsFor(bank, attempt);
   const summary = summarize(questions, attempt.answers);
   return `<header class="review-header"><p class="eyebrow">Módulo ${e(attempt.moduleId)} · Práctica finalizada</p><h1>Cada intento te enseña algo.</h1><p>Revisá qué resolviste bien y qué podés seguir practicando. Este resultado es orientativo: no es una calificación oficial.</p></header>
-    <section class="score-panel" aria-label="Resultado automático"><div class="score-number">${summary.correct}<span style="font-size:24px"> / ${summary.automaticTotal}</span></div><div><strong>Respuestas cerradas correctas</strong><p>${summary.incorrect} para repasar · ${questions.filter(q => q.type !== "open" && !isAnswered(q, attempt.answers[q.id])).length} sin responder</p><p>La actividad escrita se autoevalúa por separado. No está incluida en este puntaje.</p></div></section>
+    <section class="score-panel" aria-label="Resultado automático"><div class="score-number">${summary.correct}<span style="font-size:24px"> / ${summary.automaticTotal}</span></div><div><strong>Respuestas cerradas correctas</strong><p>${summary.incorrect} para repasar · ${questions.filter(q => q.type !== "open" && !isAnswered(q, attempt.answers[q.id])).length} sin responder</p><p>${questions.some(q => q.type === "open") ? "La actividad escrita se autoevalúa por separado. No está incluida en este puntaje." : "Cada actividad cuenta una vez, también las que contienen varios menús. Todos sus campos deben estar correctos."}</p></div></section>
     ${learningSummaryHTML(questions)}
     <h2>Tu recorrido, actividad por actividad</h2><p class="field-note">Los aciertos muestran el planteo completo. Los errores te orientan sin revelar la solución y permiten volver a intentarlo.</p>
     ${questions.map((q, i) => `<details class="result-card" data-result-question="${e(q.id)}"><summary>${i + 1}. ${e(q.title)} ${badge(grade(q, attempt.answers[q.id]))}</summary>
@@ -307,7 +342,53 @@ function moveTo(index) {
   render(true);
 }
 
+root.addEventListener("submit", event => {
+  if (!event.target.matches("#access-form")) return;
+  event.preventDefault();
+  if (accessGranted || starting) return;
+  const input = root.querySelector("#access-keyword");
+  if (!isAccessKeyword(input.value)) {
+    const error = root.querySelector("#access-error");
+    error.textContent = "La palabra clave no es válida. Revisala y volvé a intentar.";
+    error.hidden = false;
+    input.setAttribute("aria-invalid", "true");
+    input.focus();
+    return;
+  }
+  try {
+    openAccessSession(sessionStorage, input.value);
+  } catch (error) {
+    warn("La palabra clave es válida, pero no se pudo guardar la sesión. Podés practicar ahora; al recargar tendrás que ingresarla nuevamente.", error);
+  }
+  accessGranted = true;
+  start();
+});
+
+function lockAccess() {
+  accessGranted = false;
+  bank = undefined;
+  attempt = null;
+  archive = emptyHistory();
+  archiveError = "";
+  historyStatus = "";
+  notice.hidden = true;
+  globalThis.history.replaceState(null, "", location.pathname + location.search);
+  render(true);
+}
+
+document.querySelector("#logout").addEventListener("click", () => {
+  if (!accessGranted || starting) return;
+  try {
+    closeAccessSession(sessionStorage);
+  } catch (error) {
+    warn("No se pudo cerrar la sesión guardada. Volvé a intentarlo antes de dejar esta pestaña.", error);
+    return;
+  }
+  lockAccess();
+});
+
 root.addEventListener("click", event => {
+  if (!accessGranted || !bank) return;
   const target = event.target.closest("button[data-action]");
   if (!target) return;
   const action = target.dataset.action;
@@ -358,7 +439,7 @@ root.addEventListener("click", event => {
   if (action === "goto") { moveTo(Number(target.dataset.index)); return; }
   if (action === "previous") { if (attempt.index > 0) moveTo(attempt.index - 1); return; }
   if (action === "next") {
-    if (attempt.index < 5) moveTo(attempt.index + 1);
+    if (attempt.index < attempt.questionIds.length - 1) moveTo(attempt.index + 1);
     else { attempt.phase = "review"; save(); render(true); }
     return;
   }
@@ -385,7 +466,11 @@ root.addEventListener("click", event => {
   if (action === "check") {
     if (!isAnswered(q, state.answers[q.id])) {
       const error = root.querySelector("#answer-error");
-      error.textContent = q.type === "select" ? "Completá los dos precios para comprobar la respuesta." : "Escribí o seleccioná una respuesta antes de consultar la devolución.";
+      error.textContent = q.type === "select" ? (q.selectMode ? "Completá todos los menús para comprobar la actividad." : "Completá los dos precios para comprobar la respuesta.") : "Escribí o seleccioná una respuesta antes de consultar la devolución.";
+      if (q.type === "numeric") {
+        error.textContent = "Ingresá un porcentaje entre 0 y 100, con coma o punto decimal y sin el símbolo %. No uses fracciones ni separadores de miles.";
+        root.querySelector("#numeric-answer").setAttribute("aria-invalid", "true");
+      }
       error.hidden = false;
       root.querySelector(".answer-area input, .answer-area select, .answer-area textarea")?.focus();
       return;
@@ -400,13 +485,14 @@ function recordAnswer(target) {
   const { q, state, reinforcement } = activityContext();
   if (target.matches("select[data-field]")) {
     state.answers[q.id] = { ...state.answers[q.id], [target.dataset.field]: target.value };
-  } else if (target.matches('input[name="answer"]:checked, textarea')) {
+  } else if (target.matches('input[name="answer"]:checked, #numeric-answer, textarea')) {
     state.answers[q.id] = target.value;
   } else return;
   delete state.checked[q.id]; delete state.selfChecks[q.id];
   save();
   root.querySelector("#live-feedback").innerHTML = "";
   root.querySelector("#answer-error").hidden = true;
+  if (target.matches("#numeric-answer")) target.removeAttribute("aria-invalid");
   if (!reinforcement) {
     const step = root.querySelector(`.steps button[data-index="${attempt.index}"]`);
     const answered = isAnswered(q, state.answers[q.id]);
@@ -417,7 +503,7 @@ function recordAnswer(target) {
 
 root.addEventListener("toggle", event => {
   const details = event.target;
-  if (!attempt || screen === "home" || !details.isConnected || !details.open) return;
+  if (!accessGranted || !attempt || screen === "home" || !details.isConnected || !details.open) return;
   const id = details.dataset.modelQuestion ?? details.dataset.resultQuestion;
   if (!id) return;
   const q = questionsFor(bank, attempt).find(item => item.id === id);
@@ -429,7 +515,7 @@ root.addEventListener("toggle", event => {
 
 root.addEventListener("change", event => {
   const target = event.target;
-  if (!attempt) return;
+  if (!accessGranted || !attempt) return;
   if (target.matches("input[data-rubric]")) {
     const q = questionsFor(bank, attempt).find(item => item.id === target.dataset.question);
     const checks = attempt.selfChecks[q.id] ?? q.rubric.map(() => false);
@@ -440,11 +526,28 @@ root.addEventListener("change", event => {
 });
 
 root.addEventListener("input", event => {
-  if (attempt && event.target.matches("textarea")) recordAnswer(event.target);
+  if (event.target.matches("#access-keyword")) {
+    event.target.removeAttribute("aria-invalid");
+    root.querySelector("#access-error").hidden = true;
+  }
+  if (accessGranted && attempt && event.target.matches("textarea, #numeric-answer")) recordAnswer(event.target);
 });
 
 async function start() {
+  if (starting) return;
+  starting = true;
+  root.setAttribute("aria-busy", "true");
   try {
+    if (!accessGranted) {
+      try {
+        accessGranted = readAccessSession(sessionStorage);
+      } catch (error) {
+        warn("No se pudo recuperar la sesión de acceso. Ingresá tu palabra clave para continuar.", error);
+      }
+    }
+    if (!accessGranted) { render(); return; }
+    updateAccessControls();
+    root.innerHTML = '<p class="loading">Preparando tu espacio de práctica…</p>';
     const response = await fetch(new URL("../data/activities.json", import.meta.url));
     if (!response.ok) throw new Error(`No se pudo cargar el banco (HTTP ${response.status}).`);
     bank = validateBank(await response.json());
@@ -464,14 +567,27 @@ async function start() {
     console.error("No se pudo iniciar la aplicación.", error);
     root.innerHTML = `<section class="fatal" role="alert"><h1>No pudimos cargar las actividades</h1><p>${e(error.message)}</p><p>Si abriste el archivo directamente, usá un servidor local o publicá el proyecto en GitHub Pages. Comprobá también que el banco JSON exista y tenga un formato válido.</p><a class="button primary" href="./index.html">Volver a intentar</a></section>`;
   } finally {
+    starting = false;
     root.setAttribute("aria-busy", "false");
   }
 }
 
 addEventListener("hashchange", () => {
-  if (!bank) return;
+  if (!accessGranted || !bank) return;
   screen = location.hash === "#progreso" ? "progress" : "home";
   render(true);
+});
+
+addEventListener("pageshow", event => {
+  if (!event.persisted || !accessGranted) return;
+  try {
+    if (readAccessSession(sessionStorage)) return;
+  } catch (error) {
+    lockAccess();
+    warn("No se pudo recuperar la sesión de acceso. Ingresá tu palabra clave para continuar.", error);
+    return;
+  }
+  lockAccess();
 });
 
 start();

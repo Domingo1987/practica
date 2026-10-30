@@ -1,5 +1,6 @@
 export const STORAGE_KEY = "matematica-practica-v1";
 export const SLOT_TYPES = ["select", "choice", "choice", "choice", "choice", "open"];
+export const slotTypes = module => module.slotTypes ?? SLOT_TYPES;
 
 export function validateBank(bank) {
   const fail = (message) => { throw new Error(`Banco de actividades: ${message}`); };
@@ -15,43 +16,72 @@ export function validateBank(bank) {
       if (module.slots.length) fail(`el módulo pendiente ${module.id} debe tener posiciones vacías.`);
       continue;
     }
-    if (module.slots.length !== 6) fail(`${module.id} debe tener seis posiciones.`);
+    const types = slotTypes(module);
+    if (!Array.isArray(types) || !types.length || types.some(type => !["select", "choice", "numeric", "open"].includes(type)) ||
+        module.slots.length !== types.length) fail(`estructura de posiciones inválida en ${module.id}.`);
     module.slots.forEach((slot, index) => {
       if (!slot.title || !Array.isArray(slot.questions) || !slot.questions.length) fail(`posición ${index + 1} vacía.`);
       for (const q of slot.questions) {
         if (!q.id || questionIds.has(q.id)) fail("identificador de actividad vacío o repetido.");
         questionIds.add(q.id);
-        if (q.type !== SLOT_TYPES[index]) fail(`tipo incorrecto en ${q.id}.`);
+        if (q.type !== types[index]) fail(`tipo incorrecto en ${q.id}.`);
         if (!q.title || !Array.isArray(q.prompt) || !q.prompt.length || q.prompt.some(p => typeof p !== "string") ||
             !Array.isArray(q.hints) || !q.hints.length || q.hints.some(h => typeof h !== "string") || !q.explanation) fail(`contenido incompleto en ${q.id}.`);
         const validOptions = (options, answer) => Array.isArray(options) && options.length >= 2 &&
           options.every(o => typeof o.id === "string" && typeof o.label === "string") &&
           new Set(options.map(o => o.id)).size === options.length && options.some(o => o.id === answer);
         if (q.type === "choice" && (!validOptions(q.options, q.answer) || q.options.length !== 4)) fail(`opciones inválidas en ${q.id}.`);
-        if (q.type === "select" && (!Array.isArray(q.fields) || q.fields.length !== 2 ||
+        if (q.type === "select" && (!Array.isArray(q.fields) || !q.fields.length ||
             new Set(q.fields.map(f => f.id)).size !== q.fields.length ||
             q.fields.some(f => !f.id || !f.label || !validOptions(f.options, f.answer)))) fail(`campos inválidos en ${q.id}.`);
         const validGuidance = value => value && typeof value.reason === "string" && value.reason.trim() &&
           typeof value.question === "string" && value.question.trim() &&
           (value.calculation === undefined || (typeof value.calculation === "string" && value.calculation.trim()));
+        if (q.type === "numeric" && (!Number.isFinite(q.answer) || q.answer < 0 || q.answer > 100 ||
+            q.unit !== "%" || q.decimalPlaces !== 2 || Math.abs(q.answer * 100 - Math.round(q.answer * 100)) > 1e-8 ||
+            !validGuidance(q.errorFeedback))) fail(`porcentaje o devolución inválidos en ${q.id}.`);
         if (q.type === "choice" && (!q.errorFeedback || Object.keys(q.errorFeedback).length !== q.options.length - 1 ||
             q.options.some(o => o.id !== q.answer && !validGuidance(q.errorFeedback[o.id])) ||
             Object.hasOwn(q.errorFeedback, q.answer))) fail(`falta orientación para cada error en ${q.id}.`);
-        if (q.type === "select" && (!validGuidance(q.errorFeedback) ||
+        if (q.type === "select" && !q.selectMode && (!validGuidance(q.errorFeedback) || q.fields.length !== 2 ||
             q.fields.some(f => f.options.some(o => !o.id.trim() || !Number.isFinite(Number(o.id)))) ||
             !Array.isArray(q.verification) || q.verification.length !== 2 ||
             q.verification.some(v => !Array.isArray(v.quantities) || v.quantities.length !== q.fields.length ||
               v.quantities.some(n => !Number.isFinite(n) || n <= 0) || !Number.isFinite(v.total) || v.total <= 0))) fail(`comprobación de precios inválida en ${q.id}.`);
+        if (q.type === "select" && q.selectMode && (!["statements", "completion"].includes(q.selectMode) ||
+            !validGuidance(q.errorFeedback) || q.fields.some(f => !f.errorFeedback ||
+              Object.keys(f.errorFeedback).length !== f.options.length - 1 ||
+              Object.hasOwn(f.errorFeedback, f.answer) ||
+              f.options.some(o => o.id !== f.answer && !validGuidance(f.errorFeedback[o.id]))) ||
+            (q.selectMode === "statements" && q.fields.some(f => f.options.length !== 2 ||
+              !f.options.some(o => o.id === "true") || !f.options.some(o => o.id === "false"))))) fail(`orientación de menús inválida en ${q.id}.`);
         if (q.type === "open" && (!q.modelAnswer || !Array.isArray(q.rubric) || !q.rubric.length || q.rubric.some(r => typeof r !== "string"))) fail(`rúbrica incompleta en ${q.id}.`);
         if (q.type === "open" && (!Array.isArray(q.reflectionQuestions) || !q.reflectionQuestions.length ||
             q.reflectionQuestions.some(r => typeof r !== "string" || !r.trim()))) fail(`faltan preguntas de reflexión en ${q.id}.`);
         if (q.visual) {
           const v = q.visual;
-          if (!["net", "chart"].includes(v.kind)) fail(`ilustración desconocida en ${q.id}.`);
+          if (!["net", "chart", "adjustments", "trajectory", "scatter", "table"].includes(v.kind)) fail(`ilustración desconocida en ${q.id}.`);
+          if (v.kind === "table" && (typeof v.caption !== "string" || !v.caption.trim() ||
+              !Array.isArray(v.columns) || !v.columns.length || v.columns.some(c => typeof c !== "string" || !c.trim()) ||
+              !Array.isArray(v.rows) || !v.rows.length || v.rows.some(row => !Array.isArray(row) ||
+                row.length !== v.columns.length || row.some(cell => typeof cell !== "string" || !cell.trim())))) fail(`tabla de datos inválida en ${q.id}.`);
           if (v.kind === "net" && (![v.base, v.wall, v.height].every(n => Number.isFinite(n) && n > 0) ||
               !Array.isArray(v.symbols) || v.symbols.length !== 4 || v.symbols.some(s => typeof s !== "string"))) fail(`desarrollo inválido en ${q.id}.`);
           if (v.kind === "chart" && (!Number.isInteger(v.baseYear) || !v.unit || !Array.isArray(v.series) || v.series.length !== 2 ||
               v.series.some(s => !s.label || !Number.isFinite(s.slope) || !Number.isFinite(s.intercept)))) fail(`gráfica inválida en ${q.id}.`);
+          if (v.kind === "adjustments" && (!v.caption || !Array.isArray(v.rows) || !v.rows.length ||
+              v.rows.some(row => !row.criterion || !row.condition || !Number.isFinite(row.amount) || row.amount < 0))) fail(`tabla inválida en ${q.id}.`);
+          if (v.kind === "trajectory" && (![v.a, v.b, v.c, v.defenderX, v.defenderHeight, v.rimX, v.rimHeight].every(Number.isFinite) ||
+              v.a >= 0 || v.b <= 0 || v.c < 0 || v.defenderX <= 0 || v.defenderX >= v.rimX ||
+              v.defenderHeight < 0 || v.rimHeight <= 0 ||
+              (v.probeX !== undefined && (!Number.isFinite(v.probeX) || v.probeX < 0 || v.probeX > v.rimX)))) fail(`trayectoria inválida en ${q.id}.`);
+          if (v.kind === "scatter" && (!v.unit || !Array.isArray(v.groups) || !v.groups.length ||
+              new Set(v.groups.map(g => g.year)).size !== v.groups.length ||
+              v.groups.some(g => !Number.isInteger(g.year) || !Array.isArray(g.values) || !g.values.length ||
+                g.values.some(n => !Number.isFinite(n) || n < 0)) ||
+              !Array.isArray(v.periods) || v.periods.length !== 2 ||
+              v.periods.some(p => !Number.isInteger(p.from) || !Number.isInteger(p.to) || p.from > p.to ||
+                !v.groups.some(g => g.year >= p.from && g.year <= p.to)))) fail(`dispersión inválida en ${q.id}.`);
         }
         if (q.options?.some(o => o.faces && (!Array.isArray(o.faces) || o.faces.length !== 2 || o.faces.some(s => typeof s !== "string")))) fail(`caras inválidas en ${q.id}.`);
       }
@@ -83,19 +113,46 @@ export function questionsFor(bank, attempt) {
 export function isAnswered(question, answer) {
   if (question.type === "select") return question.fields.every(f => f.options.some(o => o.id === answer?.[f.id]));
   if (question.type === "choice") return question.options.some(o => o.id === answer);
+  if (question.type === "numeric") {
+    const value = parseNumericAnswer(answer);
+    return value !== null && value >= 0 && value <= 100;
+  }
   return typeof answer === "string" && answer.trim().length > 0;
+}
+
+export function parseNumericAnswer(answer) {
+  if (typeof answer !== "string" || answer.length > 40 || !/^[+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(answer.trim())) return null;
+  const value = Number(answer.trim().replace(",", "."));
+  return Number.isFinite(value) ? value : null;
+}
+
+function normalizeNumericAnswer(answer) {
+  const [whole, fraction = ""] = answer.trim().replace(/^\+/, "").replace(",", ".").split(".");
+  const integer = whole.replace(/^0+(?=\d)/, "") || "0";
+  const decimal = fraction.replace(/0+$/, "");
+  return decimal ? `${integer}.${decimal}` : integer;
 }
 
 export function grade(question, answer) {
   if (!isAnswered(question, answer)) return "unanswered";
   if (question.type === "open") return "manual";
   if (question.type === "select") return question.fields.every(f => answer[f.id] === f.answer) ? "correct" : "incorrect";
+  if (question.type === "numeric") return normalizeNumericAnswer(answer) === normalizeNumericAnswer(String(question.answer)) ? "correct" : "incorrect";
   return answer === question.answer ? "correct" : "incorrect";
 }
 
 export function errorGuidance(question, answer) {
   if (grade(question, answer) !== "incorrect") throw new Error("La orientación de error requiere una respuesta incorrecta completa.");
   if (question.type === "choice") return question.errorFeedback[answer];
+  if (question.type === "numeric") return question.errorFeedback;
+  if (question.selectMode) {
+    const wrong = question.fields.filter(f => answer[f.id] !== f.answer).map(f => f.errorFeedback[answer[f.id]]);
+    return {
+      reason: [question.errorFeedback.reason, ...wrong.map(g => g.reason)].join("\n"),
+      question: [question.errorFeedback.question, ...wrong.map(g => g.question)].join("\n\n"),
+      ...(wrong.some(g => g.calculation) ? { calculation: wrong.map(g => g.calculation).filter(Boolean).join("\n") } : {})
+    };
+  }
   const format = value => new Intl.NumberFormat("es-UY", { maximumFractionDigits: 2 }).format(value);
   const latex = value => new Intl.NumberFormat("es-UY", { useGrouping: false, maximumFractionDigits: 2 }).format(value).replace(",", "{,}");
   const prices = question.fields.map(f => Number(answer[f.id]));
@@ -139,7 +196,7 @@ export function recordSubmission(question, state, showFeedback = false) {
   const answer = state.answers[question.id];
   if (!isAnswered(question, answer)) throw new Error("No se puede registrar una respuesta incompleta.");
   const snapshot = question.type === "select" ? Object.fromEntries(question.fields.map(f => [f.id, answer[f.id]])) :
-    question.type === "open" ? answer.trim() : answer;
+    question.type === "numeric" ? normalizeNumericAnswer(answer) : question.type === "open" ? answer.trim() : answer;
   const record = learningRecord(question, state);
   const last = record.submissions.at(-1);
   if (!last || JSON.stringify(last.answer) !== JSON.stringify(snapshot)) {
@@ -198,9 +255,9 @@ export function reinforcementQuestion(bank, attempt, parentId = attempt.activeRe
 
 export function restoreAttempt(bank, value) {
   if (!value || !["exercise", "review", "results"].includes(value.phase) ||
-      !Number.isInteger(value.index) || value.index < 0 || value.index > 5) throw new Error("El progreso guardado no tiene un formato válido.");
+      !Number.isInteger(value.index) || value.index < 0) throw new Error("El progreso guardado no tiene un formato válido.");
   const module = bank.modules.find(m => m.id === value.moduleId && m.status === "ready");
-  if (!module || !Array.isArray(value.questionIds) || value.questionIds.length !== 6 ||
+  if (!module || value.index >= module.slots.length || !Array.isArray(value.questionIds) || value.questionIds.length !== module.slots.length ||
       value.questionIds.some((id, i) => !module.slots[i].questions.some(q => q.id === id))) throw new Error("El progreso guardado ya no coincide con el banco actual.");
   if (["id", "startedAt", "completedAt", "historyExcluded"].every(key => value[key] === undefined)) {
     Object.assign(value, { id: globalThis.crypto.randomUUID(), startedAt: null, completedAt: null, historyExcluded: false });
@@ -244,6 +301,7 @@ function validateResponseState(questions, value, migrateLegacy = false) {
     const answer = value.answers[q.id];
     if (answer !== undefined) {
       if (q.type === "open" && (typeof answer !== "string" || answer.length > 6000)) throw new Error("Respuesta escrita guardada inválida.");
+      if (q.type === "numeric" && (typeof answer !== "string" || answer.length > 40)) throw new Error("Entrada numérica guardada inválida.");
       if (q.type === "choice" && answer !== "" && !q.options.some(o => o.id === answer)) throw new Error("Opción guardada inválida.");
       if (q.type === "select" && (!answer || typeof answer !== "object" || Array.isArray(answer) ||
           Object.keys(answer).some(key => !q.fields.some(f => f.id === key)) ||
@@ -251,6 +309,7 @@ function validateResponseState(questions, value, migrateLegacy = false) {
     }
     if (value.hints[q.id] !== undefined && (!Number.isInteger(value.hints[q.id]) || value.hints[q.id] < 0 || value.hints[q.id] > q.hints.length)) throw new Error("Pistas guardadas inválidas.");
     if (value.checked[q.id] !== undefined && typeof value.checked[q.id] !== "boolean") throw new Error("Revisión guardada inválida.");
+    if (q.type === "numeric" && value.checked[q.id] && !isAnswered(q, answer)) throw new Error("El porcentaje comprobado no es válido.");
     if (value.selfChecks[q.id] !== undefined && (q.type !== "open" || !Array.isArray(value.selfChecks[q.id]) ||
         value.selfChecks[q.id].length !== q.rubric.length || value.selfChecks[q.id].some(v => typeof v !== "boolean"))) throw new Error("Autoevaluación guardada inválida.");
     const record = value.learning[q.id];
