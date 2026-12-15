@@ -30,28 +30,39 @@ export function mount(root, profile, warn) {
   const pages = new Map();
   root.innerHTML = `<p class="eyebrow">Mi cuaderno · 3.º EMS</p>
     <h1>Hola, <em>${e(profile.title)}</em></h1>
-    <nav aria-label="Materias"></nav><section class="lesson"></section>`;
+    <nav aria-label="Materias"></nav>
+    <label class="unit-picker">Elegí una unidad<select></select></label>
+    <section class="lesson"></section>`;
   const nav = root.querySelector("nav");
+  const picker = root.querySelector(".unit-picker select");
   const lesson = root.querySelector(".lesson");
 
-  function open(id) {
+  function open(id, index) {
     const subject = subjects[id];
     const key = `matematica-cuaderno-v1:${profile.id}:${id}`;
     if (!pages.has(key)) pages.set(key, readPage(key, warn));
     const page = pages.get(key);
+    page.index = index ?? page.index ?? 0;
+    const unit = subject.units[page.index];
+    picker.replaceChildren(...subject.units.map((_, i) => new Option("", String(i))));
+    picker.selectedIndex = page.index;
+    picker.onchange = () => open(id, picker.selectedIndex);
     for (const button of nav.children) button.setAttribute("aria-pressed", String(button.value === id));
-    lesson.innerHTML = `<p class="eyebrow">Unidad 1 · ${subject.hours} horas semanales</p>
-      <h2>${e(subject.unit)}</h2>
-      <p>${e(subject.intro)}</p>
-      <a href="./docs/${encodeURIComponent(subject.pdf)}#page=${subject.page}" target="_blank" rel="noopener">Programa de ${e(subject.name)} (PDF)</a>
+    lesson.innerHTML = `<p class="eyebrow">Unidad ${page.index + 1} · ${subject.hours} horas semanales</p>
+      <h2>${e(unit.unit)}</h2>
+      <p>${e(unit.intro)}</p>
+      <a href="./docs/${encodeURIComponent(subject.pdf)}#page=${unit.page}" target="_blank" rel="noopener">Programa de ${e(subject.name)} (PDF)</a>
       <p class="tally" role="status"></p>`;
     const tally = lesson.querySelector(".tally");
     function progress() {
-      const count = subject.tasks.filter(task => {
-        const item = page.answers[task.id];
-        return item?.checked && matchesAnswer(task, item.text) !== false;
-      }).length;
-      tally.textContent = `${count} de ${subject.tasks.length} actividades resueltas o comparadas`;
+      subject.units.forEach((part, i) => {
+        const count = part.tasks.filter(task => {
+          const item = page.answers[task.id];
+          return item?.checked && matchesAnswer(task, item.text) !== false;
+        }).length;
+        picker.options[i].textContent = `${i + 1}. ${part.unit} · ${count}/${part.tasks.length}`;
+        if (i === page.index) tally.textContent = `${count} de ${part.tasks.length} actividades resueltas o comparadas`;
+      });
     }
     function save() {
       progress();
@@ -62,7 +73,7 @@ export function mount(root, profile, warn) {
         warn("No se pudo guardar el cuaderno en este navegador. Conservá esta pestaña abierta.", error);
       }
     }
-    subject.tasks.forEach((task, index) => {
+    unit.tasks.forEach((task, index) => {
       const item = page.answers[task.id] ??= { text: "", checked: false };
       const manual = !task.accepts && !task.interval;
       const form = document.createElement("form");
@@ -104,6 +115,15 @@ export function mount(root, profile, warn) {
       feedback();
       lesson.append(form);
     });
+    if (page.index + 1 < subject.units.length) {
+      const next = document.createElement("button");
+      next.textContent = "Unidad siguiente →";
+      next.onclick = () => {
+        open(id, page.index + 1);
+        picker.focus();
+      };
+      lesson.append(next);
+    }
     progress();
   }
   for (const id of profile.subjects) {

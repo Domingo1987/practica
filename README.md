@@ -35,7 +35,10 @@ Las variantes se sortean de manera independiente. Los ejercicios de áreas y de 
 Editá `profiles` en [js/access.js](./js/access.js). Las palabras se definen en mayúsculas. Solo se aceptan coincidencias completas; se ignoran espacios externos y diferencias de mayúsculas.
 
 - `MARIA` y `GUSTAVO` siguen compartiendo Acredita y su historial local anterior.
-- `CAROLINA` abre un [cuaderno](./js/notebook.js) con una práctica inicial de CT (números reales, intervalos y cotas) y una introducción a CTQ (matrices). Cada materia enlaza su programa en [docs](./docs/); incluí los dos PDF al publicar.
+- `CAROLINA` abre un [cuaderno](./js/notebook.js) con seis actividades por unidad, pistas, soluciones explicadas y autoevaluación. El selector muestra el avance de cada unidad y enlaza desde la lección a la página correspondiente del programa en [docs](./docs/). Incluí ambos PDF al publicar.
+  - CT (36 actividades): números reales, funciones y gráficos, límites, continuidad, derivadas e integrales.
+  - CTQ (24 actividades): matrices y determinantes, álgebra vectorial, cónicas y demostraciones en geometría.
+  - Al ampliar `units`, usá identificadores de actividad únicos en toda la materia: todas sus unidades comparten el mismo guardado local.
 - Para otra persona, copiá la entrada del cuaderno con una palabra nueva, un `id` único, un `title` y las materias de [js/subjects.js](./js/subjects.js) en el orden deseado. Cada combinación de perfil y materia guarda borradores y comprobaciones en `matematica-cuaderno-v1:<id>:<materia>`. Conservá los identificadores de las actividades para mantener el progreso.
 - `view` permite cargar otra interfaz que exporte `mount(root, profile, warn)`. Los textos abiertos se comparan con modelos, sin calificación automática ni envío a servicios de IA.
 
