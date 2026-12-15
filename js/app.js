@@ -10,7 +10,7 @@ import {
   snapshotAttempt, upsertHistory, updateArchivedExtras
 } from "./history.js";
 import { progressHTML } from "./history-view.js";
-import { isAccessKeyword, readAccessSession, openAccessSession, closeAccessSession } from "./access.js";
+import { profileFor, sessionProfile, openAccessSession, closeAccessSession } from "./access.js";
 
 const root = document.querySelector("#app");
 const notice = document.querySelector("#notice");
@@ -21,7 +21,7 @@ let screen = "home";
 let archive = emptyHistory();
 let archiveError = "";
 let historyStatus = "";
-let accessGranted = false;
+let profile = null;
 let starting = false;
 
 function activityContext() {
@@ -92,7 +92,7 @@ function loadArchive() {
 }
 
 function showScreen(next) {
-  if (!accessGranted || !bank) return;
+  if (!profile || !bank) return;
   screen = next;
   globalThis.history.replaceState(null, "", next === "progress" ? "#progreso" : location.pathname + location.search);
   render(true);
@@ -107,17 +107,19 @@ function badge(status) {
 }
 
 function updateAccessControls() {
+  document.title = "Matemática en práctica" + (profile ? ` · ${profile.title}` : "");
+  document.body.classList.toggle("personal", Boolean(profile?.view));
   document.querySelectorAll("[data-access-only]").forEach(element => {
-    element.hidden = !accessGranted || (element.id !== "logout" && !bank);
+    element.hidden = !profile || (element.id !== "logout" && !bank);
   });
 }
 
 function render(focus = false) {
   updateAccessControls();
-  if (!accessGranted) {
+  if (!profile) {
     root.innerHTML = `<section class="access-card" aria-labelledby="access-title">
       <p class="eyebrow">Matemática en práctica</p><h1 id="access-title">Tu espacio de práctica</h1>
-      <p>Ingresá tu palabra clave para acceder a los módulos y a tu progreso.</p>
+      <p>Ingresá tu palabra clave para acceder a tus materiales y a tu progreso.</p>
       <form id="access-form" novalidate>
         <label class="answer-label" for="access-keyword">Palabra clave</label>
         <input id="access-keyword" name="keyword" type="password" autocomplete="current-password" maxlength="100" aria-describedby="access-note access-error">
@@ -345,9 +347,10 @@ function moveTo(index) {
 root.addEventListener("submit", event => {
   if (!event.target.matches("#access-form")) return;
   event.preventDefault();
-  if (accessGranted || starting) return;
+  if (profile || starting) return;
   const input = root.querySelector("#access-keyword");
-  if (!isAccessKeyword(input.value)) {
+  profile = profileFor(input.value);
+  if (!profile) {
     const error = root.querySelector("#access-error");
     error.textContent = "La palabra clave no es válida. Revisala y volvé a intentar.";
     error.hidden = false;
@@ -360,12 +363,11 @@ root.addEventListener("submit", event => {
   } catch (error) {
     warn("La palabra clave es válida, pero no se pudo guardar la sesión. Podés practicar ahora; al recargar tendrás que ingresarla nuevamente.", error);
   }
-  accessGranted = true;
   start();
 });
 
 function lockAccess() {
-  accessGranted = false;
+  profile = null;
   bank = undefined;
   attempt = null;
   archive = emptyHistory();
@@ -377,7 +379,7 @@ function lockAccess() {
 }
 
 document.querySelector("#logout").addEventListener("click", () => {
-  if (!accessGranted || starting) return;
+  if (!profile || starting) return;
   try {
     closeAccessSession(sessionStorage);
   } catch (error) {
@@ -388,7 +390,7 @@ document.querySelector("#logout").addEventListener("click", () => {
 });
 
 root.addEventListener("click", event => {
-  if (!accessGranted || !bank) return;
+  if (!profile || !bank) return;
   const target = event.target.closest("button[data-action]");
   if (!target) return;
   const action = target.dataset.action;
@@ -503,7 +505,7 @@ function recordAnswer(target) {
 
 root.addEventListener("toggle", event => {
   const details = event.target;
-  if (!accessGranted || !attempt || screen === "home" || !details.isConnected || !details.open) return;
+  if (!profile || !attempt || screen === "home" || !details.isConnected || !details.open) return;
   const id = details.dataset.modelQuestion ?? details.dataset.resultQuestion;
   if (!id) return;
   const q = questionsFor(bank, attempt).find(item => item.id === id);
@@ -515,7 +517,7 @@ root.addEventListener("toggle", event => {
 
 root.addEventListener("change", event => {
   const target = event.target;
-  if (!accessGranted || !attempt) return;
+  if (!profile || !attempt) return;
   if (target.matches("input[data-rubric]")) {
     const q = questionsFor(bank, attempt).find(item => item.id === target.dataset.question);
     const checks = attempt.selfChecks[q.id] ?? q.rubric.map(() => false);
@@ -530,7 +532,7 @@ root.addEventListener("input", event => {
     event.target.removeAttribute("aria-invalid");
     root.querySelector("#access-error").hidden = true;
   }
-  if (accessGranted && attempt && event.target.matches("textarea, #numeric-answer")) recordAnswer(event.target);
+  if (profile && attempt && event.target.matches("textarea, #numeric-answer")) recordAnswer(event.target);
 });
 
 async function start() {
@@ -538,16 +540,21 @@ async function start() {
   starting = true;
   root.setAttribute("aria-busy", "true");
   try {
-    if (!accessGranted) {
+    if (!profile) {
       try {
-        accessGranted = readAccessSession(sessionStorage);
+        profile = sessionProfile(sessionStorage);
       } catch (error) {
         warn("No se pudo recuperar la sesión de acceso. Ingresá tu palabra clave para continuar.", error);
       }
     }
-    if (!accessGranted) { render(); return; }
+    if (!profile) { render(); return; }
     updateAccessControls();
     root.innerHTML = '<p class="loading">Preparando tu espacio de práctica…</p>';
+    if (profile.view) {
+      const { mount } = await profile.view();
+      mount(root, profile, warn);
+      return;
+    }
     const response = await fetch(new URL("../data/activities.json", import.meta.url));
     if (!response.ok) throw new Error(`No se pudo cargar el banco (HTTP ${response.status}).`);
     bank = validateBank(await response.json());
@@ -573,15 +580,15 @@ async function start() {
 }
 
 addEventListener("hashchange", () => {
-  if (!accessGranted || !bank) return;
+  if (!profile || !bank) return;
   screen = location.hash === "#progreso" ? "progress" : "home";
   render(true);
 });
 
 addEventListener("pageshow", event => {
-  if (!event.persisted || !accessGranted) return;
+  if (!event.persisted || !profile) return;
   try {
-    if (readAccessSession(sessionStorage)) return;
+    if (sessionProfile(sessionStorage) === profile) return;
   } catch (error) {
     lockAccess();
     warn("No se pudo recuperar la sesión de acceso. Ingresá tu palabra clave para continuar.", error);

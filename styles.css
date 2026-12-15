@@ -56,6 +56,18 @@ h3 { font-size: 18px; line-height: 1.4; margin-bottom: 12px; }
 .intro-note strong { color: var(--deep); }
 .site-footer { padding: 22px 34px; margin: 0 auto; max-width: 1180px; display: flex; gap: 14px; justify-content: space-between; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); }
 .loading { text-align: center; padding: 80px 0; }
+.personal { --green: #4c428f; --deep: #2d275b; --light: #edeafa; --ink: #2d3048; --line: #d8d8ed; background: #f5f5fc; }
+.personal main { max-width: 830px; }
+.personal nav { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px; }
+.personal nav [aria-pressed="true"] { background: var(--green); color: white; }
+.lesson a, .lesson summary, .lesson .tally { color: var(--green); font-weight: 600; }
+.lesson .tally { margin-top: 24px; }
+.lesson form { background: white; border: 1px solid var(--line); padding: clamp(16px, 4vw, 30px); border-radius: 16px; margin-bottom: 18px; }
+.lesson svg { display: block; max-width: 460px; width: 100%; margin: auto; }
+.lesson input, .lesson textarea { display: block; width: 100%; padding: 10px; border: 1px solid #8784a2; border-radius: 8px; margin: 14px 0; }
+.lesson details { margin-bottom: 16px; }
+.lesson summary { cursor: pointer; }
+.lesson form [role="status"]:not(:empty) { background: var(--light); padding: 14px; margin-top: 16px; border-radius: 8px; }
 .access-card { max-width: 520px; margin: 20px auto; padding: clamp(22px, 5vw, 40px); background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
 .access-card h1 { font-size: clamp(28px, 4vw, 38px); }
 .access-card > p { color: var(--muted); }

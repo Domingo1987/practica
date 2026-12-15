@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ACCESS_KEYWORDS, ACCESS_STORAGE_KEY, isAccessKeyword, readAccessSession, openAccessSession, closeAccessSession } from "../js/access.js";
+import { profileFor, sessionProfile, ACCESS_STORAGE_KEY, isAccessKeyword, readAccessSession, openAccessSession, closeAccessSession } from "../js/access.js";
 
 function memoryStorage() {
   const items = new Map();
@@ -12,11 +12,21 @@ function memoryStorage() {
 }
 
 test("las palabras configuradas admiten espacios externos y diferencias de mayúsculas, no coincidencias parciales", () => {
-  assert.deepEqual(ACCESS_KEYWORDS, ["MARIA", "GUSTAVO"]);
   for (const value of ["MARIA", "maria", " Maria ", "gustavo", "GUSTAVO"]) assert.equal(isAccessKeyword(value), true);
   for (const value of ["", " ", "MAR", "MARÍA", "MARIA GUSTAVO", "OTRA", undefined, null, 0, {}, ["MARIA"]]) {
     assert.equal(isAccessKeyword(value), false);
   }
+});
+
+test("la sesión recupera el espacio correcto al cambiar de Acredita a un cuaderno", () => {
+  const storage = memoryStorage();
+  openAccessSession(storage, "gustavo");
+  const original = sessionProfile(storage);
+  assert.equal(original, profileFor("maria"));
+  closeAccessSession(storage);
+  openAccessSession(storage, " Carolina ");
+  assert.notEqual(sessionProfile(storage), original);
+  assert.equal(sessionProfile(storage), profileFor("CAROLINA"));
 });
 
 test("la sesión no existe por defecto, se conserva en su almacenamiento y se elimina al salir", () => {

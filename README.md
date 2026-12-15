@@ -32,17 +32,16 @@ Las variantes se sortean de manera independiente. Los ejercicios de áreas y de 
 
 ### Configurar las palabras de acceso
 
-Editá el arreglo `ACCESS_KEYWORDS` al comienzo de [js/access.js](./js/access.js):
+Editá `profiles` en [js/access.js](./js/access.js). Las palabras se definen en mayúsculas. Solo se aceptan coincidencias completas; se ignoran espacios externos y diferencias de mayúsculas.
 
-```js
-export const ACCESS_KEYWORDS = ["MARIA", "GUSTAVO"];
-```
-
-Podés agregar o quitar palabras de esa lista. Solo se aceptan coincidencias completas; se ignoran los espacios al principio/final y las diferencias entre mayúsculas y minúsculas. Una lista vacía no habilita a nadie.
+- `MARIA` y `GUSTAVO` siguen compartiendo Acredita y su historial local anterior.
+- `CAROLINA` abre un [cuaderno](./js/notebook.js) con una práctica inicial de CT (números reales, intervalos y cotas) y una introducción a CTQ (matrices). Cada materia enlaza su programa en [docs](./docs/); incluí los dos PDF al publicar.
+- Para otra persona, copiá la entrada del cuaderno con una palabra nueva, un `id` único, un `title` y las materias de [js/subjects.js](./js/subjects.js) en el orden deseado. Cada combinación de perfil y materia guarda borradores y comprobaciones en `matematica-cuaderno-v1:<id>:<materia>`. Conservá los identificadores de las actividades para mantener el progreso.
+- `view` permite cargar otra interfaz que exporte `mount(root, profile, warn)`. Los textos abiertos se comparan con modelos, sin calificación automática ni envío a servicios de IA.
 
 La sesión se guarda en `sessionStorage` con la clave `matematica-acceso-v1`, se conserva al recargar la pestaña y se elimina con **Cerrar sesión**. Al volver a cargar se comprueba que la palabra guardada siga en la lista. Si el navegador no permite guardar la sesión, se avisa y el acceso vale solo en la página actual; no se promete conservarlo al recargar. Si falla el cierre guardado, se muestra un error y no se anuncia un cierre exitoso.
 
-Sin acceso, tampoco se abre el historial mediante `#progreso` ni se solicita el banco de ejercicios desde la interfaz. Cerrar sesión **no borra** el intento ni el historial. No se crean cuentas ni historiales separados por palabra: los progresos siguen perteneciendo a ese navegador y origen, y otra persona habilitada que use el mismo navegador puede verlos.
+Sin acceso o desde un cuaderno, no se abre el historial mediante `#progreso` ni se solicita el banco de Acredita. Cerrar sesión **no borra** el progreso, que pertenece al navegador y origen.
 
 **No es autenticación segura ni protege archivos.** La lista es pública en el JavaScript, el control puede eludirse desde las herramientas del navegador y el JSON sigue siendo descargable por su URL. No uses contraseñas reales ni secretos en ese arreglo. Para restringir de verdad el contenido hace falta validación del lado del servidor o una plataforma de autenticación con protección del contenido.
 
