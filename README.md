@@ -13,7 +13,8 @@ npm run preview
 Abrí `http://localhost:4173/` para probar el compilado. `npm run dev` inicia Vite con recarga automática; `npm start` conserva el sitio original. Cada puerto tiene almacenamiento independiente.
 
 - Editá [perfiles.json](./src/perfiles.json) con `id` estable y único, `codigo` único, `alias`, `activo` y `programas` (uno o más entre `acredita`, `ct`, `ctq`). El primero se abre al ingresar. Los códigos son públicos, no contraseñas. No cargues información privada.
-- En [subjects.js](./js/subjects.js) cada materia define su PDF y una lista de actividades con identificadores estables, consignas, pistas, modelos y, para corrección automática, `interval` o `accepts`. Para Acredita se conserva el banco original. Elegir un tema abre esa actividad del bloque del módulo.
+- El cuaderno React usa las mismas 6 unidades de CT y 4 de CTQ que la aplicación original. El selector muestra el avance por unidad en la práctica y en **Mi progreso**. Cada respaldo incluye todas las unidades de la materia.
+- En [subjects.js](./js/subjects.js) cada materia define su PDF y sus `units`. Cada unidad tiene página, introducción y actividades (`tasks`) con identificadores estables y únicos en la materia, consignas, pistas, modelos y, para corrección automática, `interval` o `accepts`. Para Acredita se conserva el banco original. Elegir un tema abre esa actividad del bloque del módulo.
 - La sesión dura una pestaña. El progreso se separa por perfil y programa, con un bloque por módulo. No se importa automáticamente el historial compartido anterior. En **Mi progreso** exportá cada programa por separado. Importar exige el mismo perfil y programa, JSON versión 1, máximo 4 MB y confirmación de reemplazo. Los archivos incluyen respuestas; no los publiques.
 - `npm run check` ejecuta pruebas de contenido, perfiles y motor, TypeScript y compilación. Para una futura publicación en Pages, validar con `npm ci` y `npm run check` y publicar solo `dist/` mediante Actions tras aprobación. Se usan rutas relativas y hash. La rama de prueba no cambia el despliegue. Verificá las [condiciones de Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) antes de publicar.
 
@@ -54,7 +55,10 @@ Las variantes se sortean de manera independiente. Los ejercicios de áreas y de 
 Editá `profiles` en [js/access.js](./js/access.js). Las palabras se definen en mayúsculas. Solo se aceptan coincidencias completas; se ignoran espacios externos y diferencias de mayúsculas.
 
 - `MARIA` y `GUSTAVO` siguen compartiendo Acredita y su historial local anterior.
-- `CAROLINA` abre un [cuaderno](./js/notebook.js) con una práctica inicial de CT (números reales, intervalos y cotas) y una introducción a CTQ (matrices). Cada materia enlaza su programa en [docs](./docs/); incluí los dos PDF al publicar.
+- `CAROLINA` abre un [cuaderno](./js/notebook.js) con seis actividades por unidad, pistas, soluciones explicadas y autoevaluación. El selector muestra el avance de cada unidad y enlaza desde la lección a la página correspondiente del programa en [docs](./docs/). Incluí ambos PDF al publicar.
+  - CT (36 actividades): números reales, funciones y gráficos, límites, continuidad, derivadas e integrales.
+  - CTQ (24 actividades): matrices y determinantes, álgebra vectorial, cónicas y demostraciones en geometría.
+  - Al ampliar `units`, usá identificadores de actividad únicos en toda la materia: todas sus unidades comparten el mismo guardado local.
 - Para otra persona, copiá la entrada del cuaderno con una palabra nueva, un `id` único, un `title` y las materias de [js/subjects.js](./js/subjects.js) en el orden deseado. Cada combinación de perfil y materia guarda borradores y comprobaciones en `matematica-cuaderno-v1:<id>:<materia>`. Conservá los identificadores de las actividades para mantener el progreso.
 - `view` permite cargar otra interfaz que exporte `mount(root, profile, warn)`. Los textos abiertos se comparan con modelos, sin calificación automática ni envío a servicios de IA.
 

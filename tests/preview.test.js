@@ -33,6 +33,16 @@ test("cada perfil y materia retoma sus borradores sin pisar otra pestaña", () =
   assert.throws(() => open("p", "ctq").parse(JSON.stringify(a.initial)));
 });
 
+test("el respaldo de CT conserva varias unidades y rechaza actividades de CTQ", () => {
+  const data = blank("p", "ct");
+  const restore = () => decode(JSON.stringify(data), "p", "ct", bank);
+  data.notes.interior = { text: "-1,35", hint: false, checked: false, log: [] };
+  data.notes.flujo = { text: "42", hint: true, checked: false, log: [] };
+  assert.deepEqual(restore(), data);
+  data.notes.mediana = data.notes.flujo;
+  assert.throws(restore, /Actividad de cuaderno inválida/);
+});
+
 test("respaldos con tres módulos recuperan las variantes y rechazan contenido dañado", () => {
   const data = blank("p", "acredita");
   for (const mod of bank.modules) data.attempts[mod.id] = createAttempt(mod);

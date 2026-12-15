@@ -60,6 +60,8 @@ h3 { font-size: 18px; line-height: 1.4; margin-bottom: 12px; }
 .personal main { max-width: 830px; }
 .personal nav { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px; }
 .personal nav [aria-pressed="true"] { background: var(--green); color: white; }
+.unit-picker { display: block; margin-bottom: 24px; font-weight: 650; color: var(--deep); }
+.unit-picker select { display: block; width: 100%; padding: 12px; margin-top: 6px; background: white; color: inherit; border: 1px solid var(--green); border-radius: 8px; }
 .lesson a, .lesson summary, .lesson .tally { color: var(--green); font-weight: 600; }
 .lesson .tally { margin-top: 24px; }
 .lesson form { background: white; border: 1px solid var(--line); padding: clamp(16px, 4vw, 30px); border-radius: 16px; margin-bottom: 18px; }

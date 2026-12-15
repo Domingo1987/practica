@@ -60,7 +60,7 @@ export function decode(text, profile, program, bank) {
   } else {
     if (Object.keys(data.attempts).length || data.history.entries.length) throw new Error("El respaldo incluye bloques ajenos.");
     for (const [id, item] of Object.entries(data.notes)) {
-      if (!subjects[program].tasks.some(t => t.id === id) || !object(item) ||
+      if (!subjects[program].units.some(unit => unit.tasks.some(t => t.id === id)) || !object(item) ||
           typeof item.text !== "string" || item.text.length > 6000 || typeof item.hint !== "boolean" ||
           typeof item.checked !== "boolean" || !Array.isArray(item.log) ||
           item.log.some(s => !object(s) || !isISODate(s.date) || typeof s.text !== "string" ||

@@ -15,6 +15,7 @@ function App() {
   const [profile, setProfile] = useState<Profile>();
   const [error, report] = useState("");
   const [route, navigate] = useState(location.hash);
+  const [units, setUnits] = useState<Record<string, number>>({});
   useEffect(() => {
     function restore() {
       try { setProfile(resume(profiles)); }
@@ -38,6 +39,7 @@ function App() {
       report("Sesión temporal: al recargar, volvé a ingresar.");
     }
     location.hash = "";
+    setUnits({});
     setProfile(next);
   }
   const [requested, ...path] = route.slice(1).split("/");
@@ -73,6 +75,7 @@ function App() {
           </a>)}
         </nav>
         <Workspace key={`${profile.id}:${id}`} profile={profile} id={id}
+          index={units[id] ?? 0} selectUnit={index => setUnits(previous => ({ ...previous, [id]: index }))}
           path={requested === "progreso" ? ["progreso"] : requested === id ? path : []}/>
       </>}
     </main>
@@ -80,7 +83,9 @@ function App() {
   </>;
 }
 
-function Workspace({ profile, id, path }: { profile: Profile; id: Program; path: string[] }) {
+function Workspace({ profile, id, path, index, selectUnit }: {
+  profile: Profile; id: Program; path: string[]; index: number; selectUnit: (index: number) => void;
+}) {
   const [bank, setBank] = useState<Bank>();
   const [data, setData] = useState<Progress>();
   const [store, setStore] = useState<ReturnType<typeof openStore>>();
@@ -148,7 +153,7 @@ function Workspace({ profile, id, path }: { profile: Profile; id: Program; path:
       <a href={`#${id}`}>Volver a practicar</a>
     </section>}
     {id === "acredita" ? <Acredita {...editor} bank={bank} path={path}/> :
-      <Notebook {...editor} id={id} progress={progress}/>}
+      <Notebook {...editor} id={id} progress={progress} index={index} selectUnit={selectUnit}/>}
   </>;
 }
 

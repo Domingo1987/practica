@@ -1,22 +1,34 @@
+import { useRef } from "react";
 import { subjects, matchesAnswer } from "../js/subjects.js";
 import type { Editor, Subject, Note } from "./model";
 
-export function Notebook({ data, edit, id, progress }: Editor & { id: Subject; progress: boolean }) {
+export function Notebook({ data, edit, id, progress, index, selectUnit }: Editor & {
+  id: Subject; progress: boolean; index: number; selectUnit: (index: number) => void;
+}) {
+  const picker = useRef<HTMLSelectElement>(null);
   const subject = subjects[id];
-  const count = subject.tasks.filter(task => {
+  const unit = subject.units[index];
+  const counts = subject.units.map(part => part.tasks.filter(task => {
     const item = data.notes[task.id];
     return item?.checked && matchesAnswer(task, item.text) !== false;
-  }).length;
+  }).length);
   return <section className="lesson mx-auto max-w-3xl">
-    <p className="eyebrow">3.º EMS · Unidad 1 · {subject.hours} horas semanales</p>
-    <h1>{subject.unit}</h1>
+    <label className="unit-picker">Elegí una unidad
+      <select ref={picker} value={index} onChange={e => selectUnit(e.target.selectedIndex)}>
+        {subject.units.map((part, i) => <option key={part.page} value={i}>
+          {i + 1}. {part.unit} · {counts[i]}/{part.tasks.length}
+        </option>)}
+      </select>
+    </label>
+    <p className="eyebrow">3.º EMS · Unidad {index + 1} · {subject.hours} horas semanales</p>
+    <h1>{unit.unit}</h1>
     {!progress && <>
-      <p>{subject.intro}</p>
-      <a href={`./docs/${encodeURIComponent(subject.pdf)}#page=${subject.page}`} target="_blank" rel="noopener">Programa de {subject.name} (PDF)</a>
+      <p>{unit.intro}</p>
+      <a href={`./docs/${encodeURIComponent(subject.pdf)}#page=${unit.page}`} target="_blank" rel="noopener">Programa de {subject.name} (PDF)</a>
     </>}
-    <p className="tally" role="status">{count} de {subject.tasks.length} actividades resueltas o comparadas</p>
-    <progress className="w-full" value={count} max={subject.tasks.length} aria-label="Avance de la unidad"/>
-    {subject.tasks.map((task, i) => {
+    <p className="tally" role="status">{counts[index]} de {unit.tasks.length} actividades resueltas o comparadas</p>
+    <progress className="w-full" value={counts[index]} max={unit.tasks.length} aria-label="Avance de la unidad"/>
+    {unit.tasks.map((task, i) => {
       const key = task.id;
       const note: Note = data.notes[key] ?? { text: "", hint: false, checked: false, log: [] };
       const update = (values: Partial<Note>) => edit(d => { d.notes[key] = { ...note, ...values }; });
@@ -54,5 +66,9 @@ export function Notebook({ data, edit, id, progress }: Editor & { id: Subject; p
           `${result === null ? "Autoevaluación: compará tu razonamiento." : "¡Bien!"} ${task.model}`)}</div>
       </form>;
     })}
+    {index + 1 < subject.units.length && <button onClick={() => {
+      selectUnit(index + 1);
+      picker.current?.focus();
+    }}>Unidad siguiente →</button>}
   </section>;
 }
