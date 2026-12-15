@@ -1,0 +1,17 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css" source("./");
+
+.panel { padding: clamp(16px, 3vw, 28px); border: 1px solid var(--line); border-radius: 16px; background: white; }
+.panel input, .access-card input, .answer-area input[type="text"], .answer-area select {
+  display: block; width: 100%; padding: 11px; margin: 9px 0; border: 1px solid var(--muted); border-radius: 8px;
+}
+.panel label, .panel input, .workspace > * { min-width: 0; max-width: 100%; }
+summary { cursor: pointer; font-weight: 600; }
+.lesson button { margin: 5px 8px 5px 0; }
+progress { accent-color: var(--green); }
+[role="alert"] { padding: 12px; background: #ffebdc; color: #743214; border-radius: 8px; }
+.module-card h2 { font-size: 23px; margin: 0; }
+.module-card .button { box-sizing: border-box; }
+.answer-area .option svg { max-width: 160px; }
+.site-header a, main a { color: var(--deep); }
+a.button.primary { color: white; }

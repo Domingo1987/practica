@@ -1,0 +1,5 @@
+[
+  {"id":"est-001","codigo":"CAROLINA","alias":"Carolina","activo":true,"programas":["ct","ctq"]},
+  {"id":"est-002","codigo":"MARIA","alias":"María","activo":true,"programas":["acredita"]},
+  {"id":"est-003","codigo":"GUSTAVO","alias":"Gustavo","activo":true,"programas":["acredita"]}
+]

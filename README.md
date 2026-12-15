@@ -1,5 +1,24 @@
 # Matemática en práctica
 
+## Laboratorio React (sin sustituir la aplicación publicada)
+
+Con Node 24 y npm, desde la raíz:
+
+```sh
+npm ci
+npm run check
+npm run preview
+```
+
+Abrí `http://localhost:4173/` para probar el compilado. `npm run dev` inicia Vite con recarga automática; `npm start` conserva el sitio original. Cada puerto tiene almacenamiento independiente.
+
+- Editá [perfiles.json](./src/perfiles.json) con `id` estable y único, `codigo` único, `alias`, `activo` y `programas` (uno o más entre `acredita`, `ct`, `ctq`). El primero se abre al ingresar. Los códigos son públicos, no contraseñas. No cargues información privada.
+- En [subjects.js](./js/subjects.js) cada materia define su PDF y una lista de actividades con identificadores estables, consignas, pistas, modelos y, para corrección automática, `interval` o `accepts`. Para Acredita se conserva el banco original. Elegir un tema abre esa actividad del bloque del módulo.
+- La sesión dura una pestaña. El progreso se separa por perfil y programa, con un bloque por módulo. No se importa automáticamente el historial compartido anterior. En **Mi progreso** exportá cada programa por separado. Importar exige el mismo perfil y programa, JSON versión 1, máximo 4 MB y confirmación de reemplazo. Los archivos incluyen respuestas; no los publiques.
+- `npm run check` ejecuta pruebas de contenido, perfiles y motor, TypeScript y compilación. Para una futura publicación en Pages, validar con `npm ci` y `npm run check` y publicar solo `dist/` mediante Actions tras aprobación. Se usan rutas relativas y hash. La rama de prueba no cambia el despliegue. Verificá las [condiciones de Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) antes de publicar.
+
+## Aplicación original
+
 Aplicación estática e independiente para practicar resolución de problemas matemáticos con una dinámica inspirada en los ejemplos de Acredita EMS. No pertenece a ANEP ni a SEA, no reproduce sus recursos gráficos y no entrega una calificación oficial.
 
 ## Qué incluye
