@@ -32,6 +32,13 @@ Desafiarme, Evaluarme, CTQ ni Acredita. Las pistas locales funcionan sin iniciar
 Al terminar usá **Salir del tutor** y cerrá el perfil local. No compartas el perfil
 de prueba en un mismo navegador si querés mantener separados los progresos.
 
+**Práctica con IA** es una modalidad extra de las seis unidades de CT. Generá una
+consigna, resolvela en papel y adjuntá entre una y cuatro fotos sin nombres ni caras
+(JPG, PNG o WebP de hasta 15 MB cada una). Se comprimen en el navegador. Revisá el
+orden antes de confirmar el envío. Generar y revisar usan dos consultas en total.
+La devolución puede incluir una nota orientativa sobre 10; no se guarda en el
+progreso ni en los respaldos. Cambiar de unidad o salir descarta esta práctica.
+
 Con CT asignada, el escritorio recomienda repasar respuestas incorrectas o trabajar la primera actividad pendiente. La meta semanal cuenta actividades distintas comprobadas desde el lunes local. El avance del cuaderno incluye las 36 actividades originales; comparar un desarrollo no es un acierto automático.
 
 Cada unidad tiene teoría, un ejemplo, una gráfica manipulable y un editor de LaTeX temporal. **Paso a paso** ofrece seis variantes con pistas, **Desafiarme** tres sin ayuda y **Evaluarme** un simulacro de tres problemas con devolución al entregar los nueve pasos. Son variantes deterministas de un procedimiento por unidad, no un examen exhaustivo. Se guardan por separado en el mismo respaldo de CT. No cambies los parámetros ni los identificadores de las variantes ya publicadas.

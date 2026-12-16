@@ -37,6 +37,12 @@ a.button.primary { color: white; }
 .tutor-respuesta { border-left:4px solid var(--green); background:var(--light); color:var(--deep); }
 .tutor-texto { margin-top:6px; white-space:pre-line; overflow-wrap:anywhere; line-height:1.75; }
 .tutor-texto .math-block { padding:10px; background:white; border-radius:8px; }
+.practica-ia { margin-top:18px; }
+.practica-ia h3 { margin:12px 0 6px; }
+.fotos-ct { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }
+.fotos-ct figure { margin:0; padding:10px; background:var(--light); border-radius:12px; }
+.fotos-ct img { display:block; width:100%; max-height:60dvh; object-fit:contain; }
+.fotos-ct figcaption { margin-top:8px; font-weight:600; }
 .ct-step [role=status]:not(:empty), .plot output { display:block; margin-top:10px; padding:12px; background:var(--light); border-radius:10px; }
 .formula { overflow:auto; padding: 14px; text-align:center; }
 .plot svg { display:block; width:100%; font:12px system-ui; }

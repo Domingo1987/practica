@@ -4,13 +4,13 @@ import { decode, limit } from "./storage.js";
 import type { Editor, Note, Progress } from "./model";
 import { Explore, Pad } from "./Explore";
 import { Notebook } from "./Notebook";
-import { AyudaIA, TutorCT } from "./TutorCT";
+import { AyudaIA, PracticaIA, TutorCT } from "./TutorCT";
 
 type Notes = Progress["notes"];
 type Step = typeof courses[number]["extra"][number];
 const modes = [
   ["aprender", "Aprender"], ["guiada", "Paso a paso"], ["practicar", "Practicar"],
-  ["desafio", "Desafiarme"], ["prueba", "Evaluarme"]
+  ["desafio", "Desafiarme"], ["prueba", "Evaluarme"], ["ia", "Práctica con IA"]
 ];
 const link = (index: number, mode: string, round = 0) => `#ct/${index+1}/${mode}/${round}`;
 const empty = (): Note => ({ text: "", checked: false, hint: false, log: [] });
@@ -184,8 +184,9 @@ export function CT({ path, alias, ...editor }: Editor & { path: string[]; alias:
       <h1>{course.unit}</h1>
       <nav aria-label="Modalidades">{modes.map(([key,label]) =>
         <a key={key} className={`button ${key===mode?"primary":""}`} href={link(index,key)}>{label}</a>)}</nav>
-      <Pad/>
-      {mode === "practicar" ? <Notebook {...editor} id="ct" progress={false} index={index} selectUnit={i => {location.hash=link(i,mode);}}/> :
+      {mode !== "ia" && <Pad/>}
+      {mode === "ia" ? <PracticaIA key={index} index={index}/> :
+        mode === "practicar" ? <Notebook {...editor} id="ct" progress={false} index={index} selectUnit={i => {location.hash=link(i,mode);}}/> :
         ["guiada","desafio","prueba"].includes(mode) ?
           <Training {...editor} index={index} mode={mode} round={Number(round)}/> :
           <div className="ct-grid">
