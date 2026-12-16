@@ -183,6 +183,8 @@ En **Settings → Pages → Source** seleccioná **GitHub Actions**. El [flujo d
 - [Aplicación original](https://domingo1987.github.io/practica/).
 - [Laboratorio React](https://domingo1987.github.io/practica/react/), con progreso independiente.
 
+En el laboratorio, Matemática CT tiene un escritorio con seis unidades, gráficos interactivos, variantes guiadas, desafíos y simulacros. Para compartir el avance, exportá el JSON desde **Mi progreso**. En **Panel docente**, con el mismo perfil, podés consultar ese archivo sin reemplazar los datos locales e imprimir el informe. No hay sincronización automática ni envío de respuestas a una IA.
+
 Cada subida a `main` actualiza ambas entradas. Si solo cambió `prueba-react`, usá **Actions → Publicar sitio y laboratorio React → Run workflow** y elegí `main`. No hace falta fusionar las ramas. Si falla la validación o la compilación, se conserva el despliegue anterior.
 
 No incluyas información privada en el banco: tanto las preguntas como sus soluciones son archivos públicos descargables. Esto es una herramienta de aprendizaje, no un sistema de evaluación segura.
