@@ -1,0 +1,62 @@
+name: Publicar sitio y laboratorio React
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validar la aplicación original
+        run: npm test
+      - uses: actions/checkout@v6
+        with:
+          ref: prueba-react
+          path: laboratorio
+          persist-credentials: false
+      - name: Validar y compilar React
+        working-directory: laboratorio
+        run: |
+          npm ci
+          npm run check
+      - name: Preparar las dos rutas públicas
+        run: |
+          mkdir -p sitio/docs
+          cp -R index.html orientaciones.html styles.css js data vendor sitio/
+          cp docs/*.pdf sitio/docs/
+          cp -R laboratorio/dist sitio/react
+          test -s sitio/index.html
+          test -s sitio/react/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sitio
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

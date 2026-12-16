@@ -178,12 +178,12 @@ Abrí <http://localhost:8080>. También podés usar `npm start` o un servidor es
 
 ## Publicar en GitHub Pages
 
-1. Subí el contenido del proyecto a tu repositorio, conservando `index.html` en la raíz.
-2. En GitHub entrá en **Settings → Pages**.
-3. Elegí **Deploy from a branch**, la rama que contiene la app y la carpeta **/(root)**.
-4. Guardá y esperá a que GitHub publique el sitio.
+En **Settings → Pages → Source** seleccioná **GitHub Actions**. El [flujo de publicación](./.github/workflows/pages.yml) valida `main`, compila la última versión de `prueba-react` y publica un solo sitio con dos entradas:
 
-Si el repositorio es `Domingo1987/acredita`, la dirección habitual es <https://domingo1987.github.io/acredita/>. La disponibilidad y la URL definitiva se confirman en Settings → Pages. No hace falta un backend ni un proceso de build. Las rutas son relativas, por lo que funcionan también bajo el subdirectorio del repositorio.
+- [Aplicación original](https://domingo1987.github.io/practica/).
+- [Laboratorio React](https://domingo1987.github.io/practica/react/), con progreso independiente.
+
+Cada subida a `main` actualiza ambas entradas. Si solo cambió `prueba-react`, usá **Actions → Publicar sitio y laboratorio React → Run workflow** y elegí `main`. No hace falta fusionar las ramas. Si falla la validación o la compilación, se conserva el despliegue anterior.
 
 No incluyas información privada en el banco: tanto las preguntas como sus soluciones son archivos públicos descargables. Esto es una herramienta de aprendizaje, no un sistema de evaluación segura.
 
