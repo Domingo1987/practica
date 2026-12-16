@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { subjects, matchesAnswer } from "../js/subjects.js";
 import { Formula } from "./Explore";
+import { AyudaIA } from "./TutorCT";
 import type { Editor, Subject, Note } from "./model";
 
 export function Notebook({ data, edit, id, progress, index, selectUnit }: Editor & {
@@ -66,6 +67,8 @@ export function Notebook({ data, edit, id, progress, index, selectUnit }: Editor
             <input maxLength={100} value={note.text} onChange={e => update({ text: e.target.value, checked: false })}/>}
         </label>}
         {note.hint ? <p>Pista: {task.hint}</p> : <button type="button" onClick={() => update({ hint: true })}>Necesito una pista</button>}
+        {id === "ct" && <AyudaIA index={index} consigna={`${task.title}. ${task.prompt}`}
+          intento={note.text} registrar={() => update({ hint: true })}/>}
         <button className="primary" disabled={!note.text.trim()}>{result === null ? "Comparar con un modelo" : "Comprobar"}</button>
         <div role="status">{note.checked && (result === false ? `Revisá tu respuesta. ${task.hint}` :
           `${result === null ? "Autoevaluación: compará tu razonamiento." : "¡Bien!"} ${task.model}`)}</div>

@@ -20,6 +20,17 @@ Abrí `http://localhost:4173/` para probar el compilado. `npm run dev` inicia Vi
 
 ### Matemática CT en el laboratorio
 
+Para probar el tutor, ingresá con `PRUEBACT` (perfil público de prueba, no una contraseña)
+y abrí **Paso a paso** o **Practicar** → **Pedir pista con IA**. Usá una cuenta de
+Supabase Auth habilitada por el docente. La sesión del tutor solo se mantiene en memoria.
+Revisá el texto antes de confirmar el envío: solo se mandan programa, unidad, consigna y
+los textos del intento o pregunta que elijas compartir. Usá ejercicios ficticios sin datos
+personales. Cada consulta puede generar gastos y se descuenta de las 100 diarias por cuenta.
+La ayuda recibida cuenta como pista, no corrige ni modifica el puntaje. No hay IA en
+Desafiarme, Evaluarme, CTQ ni Acredita. Las pistas locales funcionan sin iniciar sesión.
+Al terminar usá **Salir del tutor** y cerrá el perfil local. No compartas el perfil
+de prueba en un mismo navegador si querés mantener separados los progresos.
+
 Con CT asignada, el escritorio recomienda repasar respuestas incorrectas o trabajar la primera actividad pendiente. La meta semanal cuenta actividades distintas comprobadas desde el lunes local. El avance del cuaderno incluye las 36 actividades originales; comparar un desarrollo no es un acierto automático.
 
 Cada unidad tiene teoría, un ejemplo, una gráfica manipulable y un editor de LaTeX temporal. **Paso a paso** ofrece seis variantes con pistas, **Desafiarme** tres sin ayuda y **Evaluarme** un simulacro de tres problemas con devolución al entregar los nueve pasos. Son variantes deterministas de un procedimiento por unidad, no un examen exhaustivo. Se guardan por separado en el mismo respaldo de CT. No cambies los parámetros ni los identificadores de las variantes ya publicadas.

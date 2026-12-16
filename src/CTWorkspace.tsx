@@ -4,6 +4,7 @@ import { decode, limit } from "./storage.js";
 import type { Editor, Note, Progress } from "./model";
 import { Explore, Pad } from "./Explore";
 import { Notebook } from "./Notebook";
+import { AyudaIA, TutorCT } from "./TutorCT";
 
 type Notes = Progress["notes"];
 type Step = typeof courses[number]["extra"][number];
@@ -151,6 +152,8 @@ function Training({ data, edit, index, mode, round }: Editor & {index:number; mo
           </label>
           {guided && !n.hint && !right(s) && <button type="button" onClick={() => update(s,note => {note.hint = true;})}>Ver pista</button>}
           {guided && n.hint && <p>{s.hint}</p>}
+          {guided && !right(s) && <AyudaIA index={index} consigna={`${r.prompt} Paso ${j+1}: ${s.title}`}
+            intento={n.text} registrar={() => update(s, note => { note.hint = true; })}/>}
           {!exam && <button className="primary" disabled={!n.text.trim()}>Comprobar paso</button>}
           <div role="status">{n.checked && (!exam || done) && (right(s) ? `¡Bien! ${s.model}` :
             exam ? `Revisá: ${s.model}` : guided ? `Revisá este paso. ${s.hint}` : "Todavía no. Revisá el cálculo o volvé a Paso a paso.")}</div>
@@ -170,7 +173,7 @@ export function CT({ path, alias, ...editor }: Editor & { path: string[]; alias:
   const index = Number(page)-1;
   const course = courses[index];
   if (!course && page !== "docente") return <Dashboard notes={editor.data.notes} alias={alias}/>;
-  return <section className="ct-room">
+  return <TutorCT><section className="ct-room">
     <p className="no-print"><a href="#ct">← Mi escritorio</a> · <a href="#ct/docente">Panel docente</a></p>
     {page === "docente" ? <Report data={editor.data}/> : <>
       <label className="unit-picker">Elegí una unidad
@@ -194,5 +197,5 @@ export function CT({ path, alias, ...editor }: Editor & { path: string[]; alias:
             <Explore key={index} index={index}/>
           </div>}
     </>}
-  </section>;
+  </section></TutorCT>;
 }

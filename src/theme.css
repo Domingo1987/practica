@@ -25,6 +25,10 @@ a.button.primary { color: white; }
 .ct-room button, .ct-grid .button { margin: 4px; padding:9px 13px; }
 .ct-step { border-top:1px solid var(--line); padding:16px 0; }
 .ct-step input { max-width:260px; }
+.tutor-ct { margin:auto; width:min(92vw, 600px); max-height:90dvh; overflow:auto; color:inherit; }
+.tutor-ct::backdrop { background:#10253599; }
+.tutor-ct label, .tutor-ct textarea, .tutor-ct input { display:block; width:100%; margin:10px 0; }
+.tutor-ct [role=status] p { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; background:var(--light); }
 .ct-step [role=status]:not(:empty), .plot output { display:block; margin-top:10px; padding:12px; background:var(--light); border-radius:10px; }
 .formula { overflow:auto; padding: 14px; text-align:center; }
 .plot svg { display:block; width:100%; font:12px system-ui; }
