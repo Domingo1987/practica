@@ -25,10 +25,18 @@ a.button.primary { color: white; }
 .ct-room button, .ct-grid .button { margin: 4px; padding:9px 13px; }
 .ct-step { border-top:1px solid var(--line); padding:16px 0; }
 .ct-step input { max-width:260px; }
-.tutor-ct { margin:auto; width:min(92vw, 600px); max-height:90dvh; overflow:auto; color:inherit; }
+.tutor-ct { margin:auto; width:min(94vw, 660px); max-height:92dvh; overflow:auto; color:var(--ink); box-shadow:0 18px 65px #10173533; }
 .tutor-ct::backdrop { background:#10253599; }
 .tutor-ct label, .tutor-ct textarea, .tutor-ct input { display:block; width:100%; margin:10px 0; }
-.tutor-ct [role=status] p { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px; background:var(--light); }
+.tutor-ct h2, .tutor-ct .eyebrow { margin-top:0; }
+.tutor-ct textarea { min-height:5rem; padding:10px 12px; line-height:1.5; }
+.tutor-ct button { padding:9px 14px; }
+.tutor-consigna, .tutor-respuesta { margin-top:16px; padding:14px 16px; border-radius:12px; background:#f6f7fb; }
+.tutor-consigna p { margin:4px 0 0; }
+.tutor-aviso { font-size:.9rem; line-height:1.5; }
+.tutor-respuesta { border-left:4px solid var(--green); background:var(--light); color:var(--deep); }
+.tutor-texto { margin-top:6px; white-space:pre-line; overflow-wrap:anywhere; line-height:1.75; }
+.tutor-texto .math-block { padding:10px; background:white; border-radius:8px; }
 .ct-step [role=status]:not(:empty), .plot output { display:block; margin-top:10px; padding:12px; background:var(--light); border-radius:10px; }
 .formula { overflow:auto; padding: 14px; text-align:center; }
 .plot svg { display:block; width:100%; font:12px system-ui; }

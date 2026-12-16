@@ -16,12 +16,21 @@ export async function initializeMath(onError = reportError) {
 
 export function reasoningHTML(text) {
   const pattern = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g;
+  return renderMath(text, pattern, katex, reportError);
+}
+
+export function tutorHTML(text, renderer) {
+  const pattern = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?![\s$])((?:\\\$|[^$\n])+?)(?<![\\\s])\$(?![$\d])/g;
+  return renderMath(text, pattern, renderer);
+}
+
+function renderMath(text, pattern, katex, notify = null) {
   let html = "";
   let previous = 0;
   for (const match of text.matchAll(pattern)) {
     html += escapeHTML(text.slice(previous, match.index));
-    const formula = match[1] ?? match[2];
-    const displayMode = match[2] !== undefined;
+    const formula = match[1] ?? match[2] ?? match[3] ?? match[4];
+    const displayMode = match[2] !== undefined || match[3] !== undefined;
     if (!katex) {
       html += `<code class="math-unavailable">${escapeHTML(match[0])}</code>`;
     } else {
@@ -33,7 +42,7 @@ export function reasoningHTML(text) {
         html += `<span class="${displayMode ? "math-block" : "math-inline"}">${rendered}</span>`;
       } catch (error) {
         if (!(error instanceof katex.ParseError)) throw error;
-        reportError("Hay una fórmula inválida en el banco. Se muestra su texto para poder corregirla.", error);
+        notify?.("Hay una fórmula inválida en el banco. Se muestra su texto para poder corregirla.", error);
         html += `<span class="math-error" role="alert">Fórmula inválida: ${escapeHTML(formula)}</span>`;
       }
     }

@@ -1,12 +1,29 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { initializeMath, reasoningHTML } from "../js/math.js";
+import { initializeMath, reasoningHTML, tutorHTML } from "../js/math.js";
+import katex from "katex";
 import { errorGuidance } from "../js/core.js";
 
 const bank = JSON.parse(readFileSync(new URL("../data/activities.json", import.meta.url), "utf8"));
 const questions = bank.modules[0].slots.flatMap(slot => slot.questions);
 const failures = [];
+
+test("el tutor combina texto, fórmulas en línea y bloques sin interpretar HTML ni precios", () => {
+  const html = tutorHTML(String.raw`Pensá en $|x - 2|$, $x$ y $2$. $$\frac{1}{2}$$ \(x^2\) \[y\] <b> $60 y $20`, katex);
+  assert.equal(html.match(/class="math-inline"/g)?.length, 4);
+  assert.equal(html.match(/class="math-block"/g)?.length, 2);
+  assert.match(html, /<mfrac>/);
+  assert.match(html, /&lt;b&gt; \$60 y \$20/);
+  assert.doesNotMatch(html, /math-error|math-unavailable/);
+});
+
+test("una fórmula incompleta del tutor no impide leer el resto", () => {
+  const html = tutorHTML(String.raw`$\frac{1}$ después $x^2$ y $sin cierre`, katex);
+  assert.match(html, /Fórmula inválida/);
+  assert.match(html, /<msup>/);
+  assert.match(html, /y \$sin cierre$/);
+});
 
 test("sin el motor, una fórmula sigue disponible como texto escapado", () => {
   const result = reasoningHTML("Precio: $200. \\[x<10\\]");

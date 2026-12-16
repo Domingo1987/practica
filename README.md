@@ -21,7 +21,8 @@ Abrí `http://localhost:4173/` para probar el compilado. `npm run dev` inicia Vi
 ### Matemática CT en el laboratorio
 
 Para probar el tutor, ingresá con `PRUEBACT` (perfil público de prueba, no una contraseña)
-y abrí **Paso a paso** o **Practicar** → **Pedir pista con IA**. Usá una cuenta de
+y abrí **Paso a paso** o **Practicar** → **Pedir pista con IA**. El **Tutor de IA**
+muestra fórmulas con KaTeX en línea y en bloque. Usá una cuenta de
 Supabase Auth habilitada por el docente. La sesión del tutor solo se mantiene en memoria.
 Revisá el texto antes de confirmar el envío: solo se mandan programa, unidad, consigna y
 los textos del intento o pregunta que elijas compartir. Usá ejercicios ficticios sin datos
