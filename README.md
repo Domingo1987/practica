@@ -18,6 +18,14 @@ Abrí `http://localhost:4173/` para probar el compilado. `npm run dev` inicia Vi
 - La sesión dura una pestaña. El progreso se separa por perfil y programa, con un bloque por módulo. No se importa automáticamente el historial compartido anterior. En **Mi progreso** exportá cada programa por separado. Importar exige el mismo perfil y programa, JSON versión 1, máximo 4 MB y confirmación de reemplazo. Los archivos incluyen respuestas; no los publiques.
 - `npm run check` ejecuta pruebas de contenido, perfiles y motor, TypeScript y compilación. Para una futura publicación en Pages, validar con `npm ci` y `npm run check` y publicar solo `dist/` mediante Actions tras aprobación. Se usan rutas relativas y hash. La rama de prueba no cambia el despliegue. Verificá las [condiciones de Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) antes de publicar.
 
+### Matemática CT en el laboratorio
+
+Con CT asignada, el escritorio recomienda repasar respuestas incorrectas o trabajar la primera actividad pendiente. La meta semanal cuenta actividades distintas comprobadas desde el lunes local. El avance del cuaderno incluye las 36 actividades originales; comparar un desarrollo no es un acierto automático.
+
+Cada unidad tiene teoría, un ejemplo, una gráfica manipulable y un editor de LaTeX temporal. **Paso a paso** ofrece seis variantes con pistas, **Desafiarme** tres sin ayuda y **Evaluarme** un simulacro de tres problemas con devolución al entregar los nueve pasos. Son variantes deterministas de un procedimiento por unidad, no un examen exhaustivo. Se guardan por separado en el mismo respaldo de CT. No cambies los parámetros ni los identificadores de las variantes ya publicadas.
+
+Para revisar una clase, pedile a la estudiante el JSON de **Mi progreso → Exportar JSON**. Con el mismo perfil, en **Panel docente** podés leerlo localmente sin restaurarlo ni sobrescribir nada. Abrí los detalles necesarios antes de imprimir o guardar como PDF. El panel no está protegido por una cuenta docente; no hay sincronización ni IA. Tratá el respaldo como privado.
+
 ## Aplicación original
 
 Aplicación estática e independiente para practicar resolución de problemas matemáticos con una dinámica inspirada en los ejemplos de Acredita EMS. No pertenece a ANEP ni a SEA, no reproduce sus recursos gráficos y no entrega una calificación oficial.

@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { subjects, matchesAnswer } from "../js/subjects.js";
+import { Formula } from "./Explore";
 import type { Editor, Subject, Note } from "./model";
 
 export function Notebook({ data, edit, id, progress, index, selectUnit }: Editor & {
@@ -13,15 +14,16 @@ export function Notebook({ data, edit, id, progress, index, selectUnit }: Editor
     return item?.checked && matchesAnswer(task, item.text) !== false;
   }).length);
   return <section className="lesson mx-auto max-w-3xl">
-    <label className="unit-picker">Elegí una unidad
+    {(id !== "ct" || progress) && <label className="unit-picker">Elegí una unidad
       <select ref={picker} value={index} onChange={e => selectUnit(e.target.selectedIndex)}>
         {subject.units.map((part, i) => <option key={part.page} value={i}>
           {i + 1}. {part.unit} · {counts[i]}/{part.tasks.length}
         </option>)}
       </select>
-    </label>
-    <p className="eyebrow">3.º EMS · Unidad {index + 1} · {subject.hours} horas semanales</p>
+    </label>}
+    {(id !== "ct" || progress) && <><p className="eyebrow">3.º EMS · Unidad {index + 1} · {subject.hours} horas semanales</p>
     <h1>{unit.unit}</h1>
+    </>}
     {!progress && <>
       <p>{unit.intro}</p>
       <a href={`./docs/${encodeURIComponent(subject.pdf)}#page=${unit.page}`} target="_blank" rel="noopener">Programa de {subject.name} (PDF)</a>
@@ -56,17 +58,20 @@ export function Notebook({ data, edit, id, progress, index, selectUnit }: Editor
           <circle cx="90" cy="20" r="6" fill="var(--green)"/>
           <circle cx="270" cy="20" r="6" fill="white" stroke="var(--green)" strokeWidth="3"/>
         </svg>}
-        <label>{task.prompt}
+        {id === "ct" && result === null ? <>
+          <p>{task.prompt}</p>
+          <Formula value={note.text} change={text => update({text, checked:false})}/>
+        </> : <label>{task.prompt}
           {result === null ? <textarea rows={4} maxLength={6000} value={note.text} onChange={e => update({ text: e.target.value, checked: false })}/> :
             <input maxLength={100} value={note.text} onChange={e => update({ text: e.target.value, checked: false })}/>}
-        </label>
+        </label>}
         {note.hint ? <p>Pista: {task.hint}</p> : <button type="button" onClick={() => update({ hint: true })}>Necesito una pista</button>}
         <button className="primary" disabled={!note.text.trim()}>{result === null ? "Comparar con un modelo" : "Comprobar"}</button>
         <div role="status">{note.checked && (result === false ? `Revisá tu respuesta. ${task.hint}` :
           `${result === null ? "Autoevaluación: compará tu razonamiento." : "¡Bien!"} ${task.model}`)}</div>
       </form>;
     })}
-    {index + 1 < subject.units.length && <button onClick={() => {
+    {(id !== "ct" || progress) && index + 1 < subject.units.length && <button onClick={() => {
       selectUnit(index + 1);
       picker.current?.focus();
     }}>Unidad siguiente →</button>}

@@ -1,6 +1,7 @@
 import { restoreAttempt, isISODate } from "../js/core.js";
 import { emptyHistory, validateHistory } from "../js/history.js";
 import { subjects } from "../js/subjects.js";
+import { extraIDs } from "./ct.js";
 
 const normalize = text => text.trim().toLocaleUpperCase("es");
 const sessionKey = "matematica:v1:sesion";
@@ -60,7 +61,9 @@ export function decode(text, profile, program, bank) {
   } else {
     if (Object.keys(data.attempts).length || data.history.entries.length) throw new Error("El respaldo incluye bloques ajenos.");
     for (const [id, item] of Object.entries(data.notes)) {
-      if (!subjects[program].units.some(unit => unit.tasks.some(t => t.id === id)) || !object(item) ||
+      const known = subjects[program].units.some(unit => unit.tasks.some(t => t.id === id)) ||
+        (program === "ct" && extraIDs.has(id));
+      if (!known || !object(item) ||
           typeof item.text !== "string" || item.text.length > 6000 || typeof item.hint !== "boolean" ||
           typeof item.checked !== "boolean" || !Array.isArray(item.log) ||
           item.log.some(s => !object(s) || !isISODate(s.date) || typeof s.text !== "string" ||

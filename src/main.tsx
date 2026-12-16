@@ -6,6 +6,7 @@ import { isProgram, loadBank, type Bank, type Profile, type Program, type Progre
 import { subjects } from "../js/subjects.js";
 import { initializeMath } from "../js/math.js";
 import { Notebook } from "./Notebook";
+import { CT } from "./CTWorkspace";
 import { Acredita } from "./Acredita";
 import "../styles.css";
 import "../vendor/katex/katex.min.css";
@@ -151,8 +152,10 @@ function Workspace({ profile, id, path, index, selectUnit }: {
       </div>
       <p role="status">{message}</p>
       <a href={`#${id}`}>Volver a practicar</a>
+      {id === "ct" && <> · <a href="#ct/docente">Panel docente e informe</a></>}
     </section>}
     {id === "acredita" ? <Acredita {...editor} bank={bank} path={path}/> :
+      id === "ct" && !progress ? <CT {...editor} path={path} alias={profile.alias}/> :
       <Notebook {...editor} id={id} progress={progress} index={index} selectUnit={selectUnit}/>}
   </>;
 }
