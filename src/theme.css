@@ -37,6 +37,15 @@ a.button.primary { color: white; }
 .tutor-respuesta { border-left:4px solid var(--green); background:var(--light); color:var(--deep); }
 .tutor-texto { margin-top:6px; white-space:pre-line; overflow-wrap:anywhere; line-height:1.75; }
 .tutor-texto .math-block { padding:10px; background:white; border-radius:8px; }
+.tutor-texto h4 { margin:1.1em 0 .35em; font-size:1.05em; font-weight:750; color:var(--deep); }
+.tutor-texto h4:first-child { margin-top:0; }
+.tutor-texto :is(ul,ol) { margin:.35em 0 .8em; padding-left:1.6em; white-space:normal; }
+.tutor-texto ul { list-style:disc; }
+.tutor-texto ol { list-style:decimal; }
+.tutor-texto li + li { margin-top:.45em; }
+.tutor-texto li::marker { color:var(--green); font-weight:700; }
+.tutor-texto .tutor-total { background:white; padding:.55em .85em; border-radius:10px; font-size:1.15em; }
+.tutor-respuesta .tutor-texto + p { margin-top:1em; font-size:.9em; }
 .practica-ia { margin-top:18px; }
 .practica-ia h3 { margin:12px 0 6px; }
 .fotos-ct { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:14px; }

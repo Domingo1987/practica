@@ -21,7 +21,43 @@ export function reasoningHTML(text) {
 
 export function tutorHTML(text, renderer) {
   const pattern = /\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?![\s$])((?:\\\$|[^$\n])+?)(?<![\\\s])\$(?![$\d])/g;
-  return renderMath(text, pattern, renderer);
+  // Separar las fórmulas antes de interpretar los asteriscos y saltos de Markdown.
+  const formulas = [];
+  const plain = text.replaceAll("\0", "").replace(pattern, formula => {
+    formulas.push(renderMath(formula, pattern, renderer));
+    return `\0${formulas.length - 1}\0`;
+  });
+  const inline = value => escapeHTML(value).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const blocks = [];
+  let list = "";
+  let previousText = -1;
+  for (const [index, line] of plain.split(/\r?\n/).entries()) {
+    const item = line.match(/^\s*(?:([-*+])|(\d{1,4})[.)])\s+(.+)/);
+    const type = item ? (item[1] ? "ul" : "ol") : "";
+    if (list !== type) {
+      if (list) blocks.push(`</${list}>`);
+      if (type) blocks.push(type === "ol" ? `<ol start="${Number(item[2])}">` : "<ul>");
+      list = type;
+    }
+    if (item) {
+      previousText = -1;
+      blocks.push(`<li>${inline(item[3])}</li>`);
+      continue;
+    }
+    const title = line.trim().match(/^(?:#{1,6}\s+(.+)|\*\*(.+?)\*\*)$/);
+    if (title) {
+      previousText = -1;
+      const label = title[1] ?? title[2];
+      const score = /^(?:total|nota(?: orientativa)?|puntaje final)\s*:\s*\d/i.test(label);
+      blocks.push(`<h4${score ? ' class="tutor-total"' : ""}>${inline(label)}</h4>`);
+    } else if (line.trim()) {
+      if (previousText >= 0) blocks.push(index === previousText + 1 ? "\n" : "\n\n");
+      previousText = index;
+      blocks.push(inline(line));
+    }
+  }
+  if (list) blocks.push(`</${list}>`);
+  return blocks.join("").replace(/\0(\d+)\0/g, (_, i) => formulas[i]);
 }
 
 function renderMath(text, pattern, katex, notify = null) {

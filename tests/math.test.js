@@ -18,6 +18,23 @@ test("el tutor combina texto, fórmulas en línea y bloques sin interpretar HTML
   assert.doesNotMatch(html, /math-error|math-unavailable/);
 });
 
+test("el tutor distingue secciones, listas, fórmulas en negrita y nota sin aceptar HTML", () => {
+  const html = tutorHTML(`**Aciertos:**
+- Bien <img>
+- Correcto
+
+### Revisión
+1. **Conjunto $A$:** bien
+2. **Intersección:** correcta
+
+**Total: 10 / 10**`, katex);
+  assert.match(html, /<h4>Aciertos:<\/h4>\s*<ul>\s*<li>Bien &lt;img&gt;<\/li>/);
+  assert.match(html, /<\/ul>\s*<h4>Revisión<\/h4>\s*<ol start="1">/);
+  assert.match(html, /<strong>Conjunto <span class="math-inline">/);
+  assert.match(html, /<\/ol>\s*<h4 class="tutor-total">Total: 10 \/ 10<\/h4>/);
+  assert.doesNotMatch(html, /\*\*|<img/);
+});
+
 test("una fórmula incompleta del tutor no impide leer el resto", () => {
   const html = tutorHTML(String.raw`$\frac{1}$ después $x^2$ y $sin cierre`, katex);
   assert.match(html, /Fórmula inválida/);
